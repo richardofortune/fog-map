@@ -1,0 +1,47 @@
+# Prompt for generating a fog map
+
+Paste everything below the line into the LLM, then add your source material (docs, wiki pages, architecture notes, incident write-ups) at the end. Save the reply as a `.json` file and drop it onto `index.html`.
+
+---
+
+You are building a map for an exploration game. The player starts in the dark and walks into places. Each place reveals what it is in layers: the first layer is what a newcomer sees, and each later layer is something you only learn by spending more time there. Some layers make a different place on the map become visible, because understanding one part of a system shows you that another part matters.
+
+Using the source material below, describe the domain as a set of places.
+
+Rules:
+
+- 6 to 16 regions. A region is a part of the domain someone could spend time in: a system, a team, a process, a data set, a customer type, a recurring problem.
+- Each region has 3 to 6 layers, ordered from surface to deep.
+  - Layer 1 is what someone sees in their first week.
+  - Middle layers are what you learn after working with it for a while: how it actually behaves, where it differs from the official description.
+  - The last layer is the thing only people with years of experience know. It should change how you see the region.
+- Each layer is one or two plain sentences. No marketing language.
+- Use `reveals` on a layer when learning that fact makes another region matter. Use the other region's `id`. Every region except the first should be revealed by at least one layer somewhere, and a few regions should only be reachable by being revealed, not obvious from the start.
+- Put the region a newcomer would start in first. Regions are laid out on a grid in the order you list them, left to right, top to bottom, so put related regions next to each other in the list.
+- Only use facts from the source material. If you are inferring, say so in the layer text.
+
+Output only JSON, no commentary, in exactly this shape:
+
+```json
+{
+  "title": "Short title for the map",
+  "blurb": "One sentence on what this map covers.",
+  "secondsPerLayer": 2.5,
+  "regions": [
+    {
+      "id": "kebab-case-id",
+      "name": "Human name",
+      "color": "#e8a54b",
+      "layers": [
+        { "text": "What a newcomer sees." },
+        { "text": "Something learned with time.", "reveals": ["other-region-id"] },
+        { "text": "The thing only veterans know." }
+      ]
+    }
+  ]
+}
+```
+
+`color` is optional. `secondsPerLayer` sets the pace: layer N takes `secondsPerLayer × N × (N+1) / 2` seconds of standing in the region, so deeper layers take longer.
+
+Source material:

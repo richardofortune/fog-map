@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fog map</title>
+<meta name="claude:search" content="A fog-of-war exploration map. You walk a glowing dot through a dark grid; places light up as you reach them, and standing in a place reveals more about it in layers. Some layers light up other places elsewhere on the map. Load your own map as JSON.">
+<meta name="color-scheme" content="dark">
+<style>
+:root{--bg:#0b0d10;--ink:#d8dde3;--dim:#7b8590;--line:#232830}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.5 ui-sans-serif,system-ui,-apple-system,sans-serif}
+body{display:grid;grid-template-columns:1fr 360px;height:100vh}
+#stage{height:100vh;padding:16px;display:grid;place-items:center;overflow:hidden}
+canvas{max-width:100%;max-height:calc(100vh - 32px);cursor:crosshair;border-radius:6px}
+aside{border-left:1px solid var(--line);padding:18px;overflow:auto}
+h1{font-size:16px;margin:0}
+.sub{color:var(--dim);font-size:12px;margin:2px 0 16px}
+#here{min-height:84px;margin-bottom:8px}
+#here h2{font-size:15px;margin:0}
+.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;width:0;background:currentColor;transition:width .2s linear}
+.note{color:var(--dim);font-size:12px}
+.stir{color:#f0d9a0;font-size:12px;margin-top:6px}
+.region{border-top:1px solid var(--line);padding:10px 0}
+.region h3{margin:0 0 4px;font-size:13px;display:flex;gap:8px;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.region p{margin:4px 0 4px 17px}
+.region p.new{animation:in 1.4s ease-out}
+.region .note{margin-left:17px}
+.err{color:#ff8a80;font-size:12px;white-space:pre-wrap}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px;font-size:12px;color:var(--dim)}
+.tools label,.tools button{font:inherit;color:var(--ink);background:#161a20;border:1px solid var(--line);border-radius:4px;padding:3px 8px;cursor:pointer}
+#drop{position:fixed;inset:0;display:none;place-items:center;background:#000c;font-size:18px;pointer-events:none}
+@keyframes in{from{opacity:0;transform:translateY(4px);color:#fff}}
+@media (max-width:800px){body{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:auto}#stage{height:60vh}aside{border-left:0}}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="map" aria-label="Map. Move with arrow keys or WASD, or click a spot to walk there."></canvas></div>
+<aside>
+  <h1 id="title"></h1>
+  <div class="sub" id="blurb"></div>
+  <div id="here"></div>
+  <div id="journal"></div>
+  <div class="tools">
+    <label>Load map JSON<input type="file" id="file" accept=".json,application/json" hidden></label>
+    <button id="reset">Restart</button>
+    <button id="peek" title="Show the whole map (for checking content)">Peek</button>
+  </div>
+  <div class="note">Arrows / WASD or click to move. Stay in a place to learn more about it. Drop a JSON file anywhere to load a new map.</div>
+  <div class="err" id="err"></div>
+</aside>
+<div id="drop">Drop map JSON</div>
+
+<script>
+// Sample world. Replace by loading JSON made with PROMPT.md (file picker, drag-drop, or ?src=url).
+const SAMPLE = {
+  title: "The system you just joined",
+  blurb: "Generic placeholder. Each place gives up more the longer you stay.",
+  secondsPerLayer: 2.5,
+  regions: [
+    { id: "front-door", name: "The front door", layers: [
+      { text: "A dashboard. Some charts. This is what everyone sees on day one." },
+      { text: "The charts update overnight, not live.", reveals: ["nightly"] },
+      { text: "So every number on the front page is a day old. People who have been here a while mentally add yesterday." }
+    ]},
+    { id: "intake", name: "Intake", layers: [
+      { text: "Data arrives here from outside partners." },
+      { text: "Every partner sends a slightly different shape of the same thing." },
+      { text: "There is one translator per partner, each written by a different person in a different year.", reveals: ["graveyard"] },
+      { text: "When a partner changes format, nothing breaks loudly. Records just get quietly thinner." }
+    ]},
+    { id: "rules", name: "The rules engine", layers: [
+      { text: "Decisions get made here based on configurable rules." },
+      { text: "Most rules were added in response to one specific incident.", reveals: ["incidents"] },
+      { text: "Nobody deletes a rule. Removing one feels riskier than keeping a rule nobody understands." },
+      { text: "The order rules run in matters, and it is not written down anywhere.", reveals: ["people"] }
+    ]},
+    { id: "people", name: "Who to ask", layers: [
+      { text: "There is an org chart." },
+      { text: "The org chart is not how questions actually get answered." },
+      { text: "Three people carry most of the history in their heads. One of them is part-time." }
+    ]},
+    { id: "nightly", name: "The nightly batch", layers: [
+      { text: "A job that runs at 2am and recomputes almost everything." },
+      { text: "If it fails, the front door shows yesterday's yesterday. Nobody notices for a while." },
+      { text: "It has grown to take five hours. The window is six.", reveals: ["incidents"] }
+    ]},
+    { id: "graveyard", name: "Old migrations", layers: [
+      { text: "Folders of scripts that moved data between versions of the system." },
+      { text: "Some fields exist only because a migration once needed them." },
+      { text: "Reading these in order is the fastest way to learn why the data looks the way it does.", reveals: ["intake", "rules"] }
+    ]},
+    { id: "incidents", name: "Where things go wrong", layers: [
+      { text: "A list of past outages and their write-ups." },
+      { text: "The same three root causes keep coming back under different names." },
+      { text: "Each write-up ends with an action item. About a third were done." },
+      { text: "Read with the rules engine in mind, this is a map of why the rules exist." }
+    ]}
+  ]
+};
+
+const T = 20, CELL_W = 13, CELL_H = 10, PAD = 2;
+const PALETTE = ["#e8a54b", "#5fb3b3", "#c678dd", "#98c379", "#e06c75", "#61afef", "#d19a66", "#56b6c2"];
+const $ = id => document.getElementById(id);
+const cv = $("map"), cx = cv.getContext("2d");
+const keys = new Set();
+let W, S, regionAt, byId, peek = false, raw;
+
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+
+function normalise(w) {
+  if (!w || !Array.isArray(w.regions) || !w.regions.length) throw new Error("Map JSON needs a non-empty \"regions\" array.");
+  const ids = new Set();
+  w.regions.forEach((r, i) => {
+    if (!r.id || !r.name) throw new Error(`Region ${i} needs an "id" and a "name".`);
+    if (ids.has(r.id)) throw new Error(`Duplicate region id "${r.id}".`);
+    ids.add(r.id);
+    if (!Array.isArray(r.layers) || !r.layers.length) throw new Error(`Region "${r.id}" needs at least one layer.`);
+    r.layers = r.layers.map(l => typeof l === "string" ? { text: l } : l);
+  });
+  w.regions.forEach(r => r.layers.forEach(l => (l.reveals || []).forEach(id => {
+    if (!ids.has(id)) throw new Error(`Region "${r.id}" reveals unknown region "${id}".`);
+  })));
+  return w;
+}
+
+// ponytail: auto grid layout in array order, regions never overlap. Add explicit x/y in the JSON if placement needs to mean something.
+function layout(w) {
+  const n = w.regions.length, cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols);
+  w.width = cols * CELL_W + PAD * 2;
+  w.height = rows * CELL_H + PAD * 2;
+  w.regions.forEach((r, i) => {
+    const rnd = rng(i + 7), c = i % cols, row = Math.floor(i / cols);
+    r.w = 6 + (rnd() * 4 | 0);
+    r.h = 4 + (rnd() * 4 | 0);
+    r.x = PAD + c * CELL_W + (rnd() * (CELL_W - 1 - r.w) | 0);
+    r.y = PAD + row * CELL_H + (rnd() * (CELL_H - 1 - r.h) | 0);
+    r.color = r.color || PALETTE[i % PALETTE.length];
+  });
+  regionAt = new Int16Array(w.width * w.height).fill(-1);
+  w.regions.forEach((r, i) => {
+    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) regionAt[y * w.width + x] = i;
+  });
+  byId = Object.fromEntries(w.regions.map(r => [r.id, r]));
+}
+
+function start(world) {
+  raw = JSON.stringify(world);
+  W = normalise(JSON.parse(raw));
+  layout(W);
+  const first = W.regions[0];
+  S = { x: first.x - 1 < 0 ? 0 : first.x - 1, y: first.y + (first.h >> 1), seen: new Uint8Array(W.width * W.height),
+        time: {}, unlocked: {}, hinted: new Set(), stir: "", target: null, moveAcc: 0 };
+  cv.width = W.width * T; cv.height = W.height * T;
+  $("title").textContent = W.title || "Untitled map";
+  $("blurb").textContent = W.blurb || "";
+  $("err").textContent = "";
+  look();
+  renderPanel();
+}
+
+const threshold = k => (W.secondsPerLayer || 2.5) * k * (k + 1) / 2; // deeper layers take longer
+const totalUnlocked = () => Object.values(S.unlocked).reduce((a, b) => a + b, 0);
+const sight = () => 2.5 + Math.min(4, totalUnlocked() * 0.25);     // understanding widens what you can see
+const regionHere = () => { const i = regionAt[S.y * W.width + S.x]; return i < 0 ? null : W.regions[i]; };
+
+function look() {
+  const R = sight();
+  for (let y = Math.max(0, S.y - 7); y <= Math.min(W.height - 1, S.y + 7); y++)
+    for (let x = Math.max(0, S.x - 7); x <= Math.min(W.width - 1, S.x + 7); x++)
+      if (Math.hypot(x - S.x, y - S.y) <= R) S.seen[y * W.width + x] = 1;
+}
+
+function move(dx, dy) {
+  const x = S.x + dx, y = S.y + dy;
+  if (x < 0 || y < 0 || x >= W.width || y >= W.height) return;
+  S.x = x; S.y = y;
+  look();
+}
+
+function unlock(r) {
+  const layer = r.layers[S.unlocked[r.id] || 0];
+  S.unlocked[r.id] = (S.unlocked[r.id] || 0) + 1;
+  S.fresh = r.id + ":" + (S.unlocked[r.id] - 1);
+  const named = [];
+  (layer.reveals || []).forEach(id => {
+    if (!S.unlocked[id] && !S.hinted.has(id)) { S.hinted.add(id); named.push(byId[id].name); }
+  });
+  if (named.length) S.stir = "Something becomes clearer: " + named.join(", ");
+  renderPanel();
+}
+
+function tick(dt) {
+  S.moveAcc += dt;
+  let dx = 0, dy = 0;
+  if (keys.has("ArrowLeft") || keys.has("a")) dx = -1;
+  if (keys.has("ArrowRight") || keys.has("d")) dx = 1;
+  if (keys.has("ArrowUp") || keys.has("w")) dy = -1;
+  if (keys.has("ArrowDown") || keys.has("s")) dy = 1;
+  if (!dx && !dy && S.target) {
+    dx = Math.sign(S.target[0] - S.x); dy = Math.sign(S.target[1] - S.y);
+    if (!dx && !dy) S.target = null;
+  }
+  if ((dx || dy) && S.moveAcc > 0.09) { S.moveAcc = 0; move(dx, dy); }
+
+  const r = regionHere(), was = S.in;
+  S.in = r && r.id;
+  if (was !== S.in) renderPanel();
+  if (!r) return;
+  if (!S.unlocked[r.id]) unlock(r);
+  S.time[r.id] = (S.time[r.id] || 0) + dt;
+  const k = S.unlocked[r.id];
+  if (k < r.layers.length && S.time[r.id] >= threshold(k)) unlock(r);
+  const bar = document.querySelector("#here .bar i");
+  if (bar) {
+    const k2 = S.unlocked[r.id];
+    const pct = k2 >= r.layers.length ? 100 : 100 * (S.time[r.id] - threshold(k2 - 1)) / (threshold(k2) - threshold(k2 - 1));
+    bar.style.width = Math.max(0, Math.min(100, pct)) + "%";
+  }
+}
+
+function draw(t) {
+  const R = sight();
+  cx.globalAlpha = 1; cx.setLineDash([]);
+  cx.fillStyle = "#000"; cx.fillRect(0, 0, cv.width, cv.height);
+  for (let y = 0; y < W.height; y++) for (let x = 0; x < W.width; x++) {
+    const i = y * W.width + x;
+    if (!S.seen[i] && !peek) continue;
+    const d = Math.hypot(x - S.x, y - S.y);
+    const lit = d <= R ? 1 - (d / R) * 0.55 : 0.3;
+    const ri = regionAt[i];
+    cx.globalAlpha = lit;
+    cx.fillStyle = "#161b22"; cx.fillRect(x * T, y * T, T - 1, T - 1);
+    if (ri >= 0) {
+      cx.globalAlpha = lit * 0.55;
+      cx.fillStyle = W.regions[ri].color; cx.fillRect(x * T, y * T, T - 1, T - 1);
+    }
+  }
+  cx.font = "600 13px ui-sans-serif, system-ui, sans-serif";
+  cx.textBaseline = "bottom";
+  W.regions.forEach((r, i) => {
+    const entered = !!S.unlocked[r.id], hinted = S.hinted.has(r.id);
+    let seen = peek;
+    for (let y = r.y; y < r.y + r.h && !seen; y++) for (let x = r.x; x < r.x + r.w && !seen; x++) seen = S.seen[y * W.width + x];
+    if (hinted && !entered) {
+      cx.globalAlpha = 0.45 + 0.3 * Math.sin(t / 400 + i);
+      cx.strokeStyle = r.color; cx.lineWidth = 2; cx.setLineDash([6, 5]);
+      cx.strokeRect(r.x * T + 1, r.y * T + 1, r.w * T - 2, r.h * T - 2);
+      cx.setLineDash([]);
+    }
+    if (entered || hinted || seen) {
+      cx.globalAlpha = entered ? 0.95 : 0.6;
+      cx.fillStyle = entered || hinted ? r.color : "#7b8590";
+      cx.fillText(entered || hinted || peek ? r.name : "?", r.x * T + 2, r.y * T - 3);
+    }
+  });
+  const px = S.x * T + T / 2, py = S.y * T + T / 2;
+  const g = cx.createRadialGradient(px, py, 2, px, py, R * T);
+  g.addColorStop(0, "rgba(255,240,200,0.18)"); g.addColorStop(1, "rgba(255,240,200,0)");
+  cx.globalAlpha = 1; cx.fillStyle = g; cx.fillRect(px - R * T, py - R * T, R * T * 2, R * T * 2);
+  cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(px, py, T * 0.32, 0, Math.PI * 2); cx.fill();
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+
+function renderPanel() {
+  const r = regionHere();
+  $("here").innerHTML = r
+    ? `<h2 style="color:${esc(r.color)}">${esc(r.name)}</h2>
+       <div class="bar" style="color:${esc(r.color)}"><i></i></div>
+       <div class="note">${S.unlocked[r.id] >= r.layers.length ? "You know everything this place has to say." : "Stay here to learn more."}</div>
+       ${S.stir ? `<div class="stir">${esc(S.stir)}</div>` : ""}`
+    : `<h2 style="color:var(--dim)">In the dark</h2><div class="note">Walk somewhere.</div>
+       ${S.stir ? `<div class="stir">${esc(S.stir)}</div>` : ""}`;
+  const known = W.regions.filter(x => S.unlocked[x.id] || S.hinted.has(x.id));
+  $("journal").innerHTML = known.map(x => {
+    const n = S.unlocked[x.id] || 0;
+    const ps = x.layers.slice(0, n).map((l, i) => `<p class="${S.fresh === x.id + ":" + i ? "new" : ""}">${esc(l.text)}</p>`).join("");
+    const left = x.layers.length - n;
+    const note = !n ? "You haven't been here yet, but you know it matters." : left ? `${left} more to learn here.` : "";
+    return `<div class="region"><h3><span class="dot" style="background:${esc(x.color)}"></span>${esc(x.name)}</h3>${ps}${note ? `<div class="note">${note}</div>` : ""}</div>`;
+  }).join("") + `<div class="note" style="margin-top:8px">${totalUnlocked()} of ${W.regions.reduce((a, x) => a + x.layers.length, 0)} things understood · ${known.length} of ${W.regions.length} places known</div>`;
+  S.fresh = null;
+}
+
+let last = 0;
+function frame(t) {
+  const dt = Math.min(0.1, (t - last) / 1000 || 0); last = t;
+  if (W) { tick(dt); draw(t); }
+  requestAnimationFrame(frame);
+}
+
+addEventListener("keydown", e => {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w", "a", "s", "d"].includes(k)) {
+    e.preventDefault(); S.target = null;
+    if (!keys.has(k)) S.moveAcc = 1; // step immediately on press
+    keys.add(k);
+  }
+});
+addEventListener("keyup", e => keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
+addEventListener("blur", () => keys.clear());
+cv.addEventListener("click", e => {
+  const b = cv.getBoundingClientRect(), scale = cv.width / b.width;
+  S.target = [Math.floor((e.clientX - b.left) * scale / T), Math.floor((e.clientY - b.top) * scale / T)];
+});
+
+function showErr(e) { $("err").textContent = "Couldn't load map: " + e.message; }
+async function loadFile(f) { try { start(JSON.parse(await f.text())); } catch (e) { showErr(e); } }
+$("file").onchange = e => e.target.files[0] && loadFile(e.target.files[0]);
+$("reset").onclick = () => start(JSON.parse(raw));
+$("peek").onclick = () => { peek = !peek; };
+addEventListener("dragover", e => { e.preventDefault(); $("drop").style.display = "grid"; });
+addEventListener("dragleave", e => { if (!e.relatedTarget) $("drop").style.display = "none"; });
+addEventListener("drop", e => { e.preventDefault(); $("drop").style.display = "none"; e.dataTransfer.files[0] && loadFile(e.dataTransfer.files[0]); });
+
+const src = new URLSearchParams(location.search).get("src");
+try { start(SAMPLE); } catch (e) { showErr(e); }
+if (src) fetch(src).then(r => r.json()).then(start).catch(showErr);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
