@@ -1405,6 +1405,10 @@ function camera(dt) {
   const hx = vw / ts / 2, hy = vh / ts / 2, px = v => Math.round(v * dpr) / dpr; // clamped to the world, or centred if it all fits
   ox = px(vw / 2 - ts * (W.width <= 2 * hx ? W.width / 2 : Math.max(hx, Math.min(W.width - hx, cam.x))));
   oy = px(vh / 2 - ts * (W.height <= 2 * hy ? W.height / 2 : Math.max(hy, Math.min(W.height - hy, cam.y))));
+  // A conversation box sits over the bottom of the view, so the view slides up to keep you and whoever you're talking to above it.
+  const lift = talk && !out && !b ? Math.min(vh * 0.3, ($("talk").offsetHeight + 24) / 2) : 0;
+  cam.lift = (cam.lift || 0) + (lift - (cam.lift || 0)) * ease(8);
+  oy = px(oy - cam.lift);
 }
 
 function tileToClient(tx, ty) { const b = cv.getBoundingClientRect(); return [b.left + X(tx + 0.5), b.top + Y(ty + 0.5)]; }
