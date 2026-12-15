@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fog map</title>
-<meta name="claude:search" content="A fog-of-war exploration map. You walk a glowing dot through a dark grid; places light up as you reach them, and standing in a place reveals more about it in layers. Some layers light up other places elsewhere on the map. Load your own map as JSON.">
+<meta name="claude:search" content="A fog-of-war exploration map. You walk a glowing dot through a dark grid; places light up as you reach them, and standing in a place reveals more about it in layers. Some layers light up other places elsewhere on the map. Multiple-choice quizzes gate the deepest layers and level-ups, and XP widens your view. Load your own map as JSON.">
 <meta name="color-scheme" content="dark">
 <style>
 :root{--bg:#0b0d10;--ink:#d8dde3;--dim:#7b8590;--line:#232830}
@@ -32,6 +32,19 @@ h1{font-size:16px;margin:0}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px;font-size:12px;color:var(--dim)}
 .tools label,.tools button{font:inherit;color:var(--ink);background:#161a20;border:1px solid var(--line);border-radius:4px;padding:3px 8px;cursor:pointer}
 #drop{position:fixed;inset:0;display:none;place-items:center;background:#000c;font-size:18px;pointer-events:none}
+.lvl{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--dim);margin-bottom:14px}
+.lvl b{color:var(--ink);font-size:13px}
+.lvl .bar{flex:1;margin:0;color:#f0d9a0}
+#quiz{position:fixed;inset:0;display:grid;place-items:center;background:#000b;padding:16px;z-index:5}
+#quiz[hidden]{display:none}
+#quiz .card{background:#12161c;border:1px solid var(--line);border-radius:10px;padding:22px;max-width:460px;width:100%}
+#quiz h2{font-size:18px;line-height:1.3;margin:6px 0 14px}
+#quiz button{display:block;width:100%;min-height:44px;text-align:left;font:inherit;color:var(--ink);background:#181d24;border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:6px 0;cursor:pointer}
+#quiz button:hover:not(:disabled){border-color:#4a5360}
+#quiz button.right{border-color:#98c379;background:#1d2a1b}
+#quiz button.wrong{border-color:#e06c75;background:#2c1a1d}
+#quiz .go{margin-top:14px;text-align:center;background:#2a313b}
+button:focus-visible{outline:2px solid #f0d9a0;outline-offset:2px}
 @keyframes in{from{opacity:0;transform:translateY(4px);color:#fff}}
 @media (max-width:800px){body{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:auto}#stage{height:60vh}aside{border-left:0}}
 </style>
@@ -41,6 +54,7 @@ h1{font-size:16px;margin:0}
 <aside>
   <h1 id="title"></h1>
   <div class="sub" id="blurb"></div>
+  <div class="lvl" id="lvl"></div>
   <div id="here"></div>
   <div id="journal"></div>
   <div class="tools">
@@ -52,6 +66,7 @@ h1{font-size:16px;margin:0}
   <div class="err" id="err"></div>
 </aside>
 <div id="drop">Drop map JSON</div>
+<div id="quiz" hidden role="dialog" aria-modal="true" aria-label="Quiz"></div>
 
 <script>
 // Sample world. Replace by loading JSON made with PROMPT.md (file picker, drag-drop, or ?src=url).
@@ -61,42 +76,66 @@ const SAMPLE = {
   secondsPerLayer: 2.5,
   regions: [
     { id: "front-door", name: "The front door", layers: [
-      { text: "A dashboard. Some charts. This is what everyone sees on day one." },
-      { text: "The charts update overnight, not live.", reveals: ["nightly"] },
-      { text: "So every number on the front page is a day old. People who have been here a while mentally add yesterday." }
+      { text: "A dashboard. Some charts. This is what everyone sees on day one.",
+        quiz: { q: "What does everyone see on day one?", options: ["A dashboard with charts", "The rules engine", "The incident log"], answer: 0 } },
+      { text: "The charts update overnight, not live.", reveals: ["nightly"],
+        quiz: { q: "How often do the front-page charts update?", options: ["Live", "Overnight", "Weekly"], answer: 1 } },
+      { text: "So every number on the front page is a day old. People who have been here a while mentally add yesterday.",
+        quiz: { q: "What do long-timers do with front-page numbers?", options: ["Ignore them", "Mentally add yesterday", "Check them against intake"], answer: 1 } }
     ]},
     { id: "intake", name: "Intake", layers: [
-      { text: "Data arrives here from outside partners." },
-      { text: "Every partner sends a slightly different shape of the same thing." },
-      { text: "There is one translator per partner, each written by a different person in a different year.", reveals: ["graveyard"] },
-      { text: "When a partner changes format, nothing breaks loudly. Records just get quietly thinner." }
+      { text: "Data arrives here from outside partners.",
+        quiz: { q: "Where does intake data come from?", options: ["Outside partners", "The nightly batch", "Customer support"], answer: 0 } },
+      { text: "Every partner sends a slightly different shape of the same thing.",
+        quiz: { q: "What differs between partners?", options: ["How often they send", "The shape of what they send", "Who they send it to"], answer: 1 } },
+      { text: "There is one translator per partner, each written by a different person in a different year.", reveals: ["graveyard"],
+        quiz: { q: "How many translators are there?", options: ["One shared translator", "One per partner", "None, partners use a standard format"], answer: 1 } },
+      { text: "When a partner changes format, nothing breaks loudly. Records just get quietly thinner.",
+        quiz: { q: "What happens when a partner changes format?", options: ["Intake rejects the file", "An alert fires", "Records quietly get thinner"], answer: 2 } }
     ]},
     { id: "rules", name: "The rules engine", layers: [
-      { text: "Decisions get made here based on configurable rules." },
-      { text: "Most rules were added in response to one specific incident.", reveals: ["incidents"] },
-      { text: "Nobody deletes a rule. Removing one feels riskier than keeping a rule nobody understands." },
-      { text: "The order rules run in matters, and it is not written down anywhere.", reveals: ["people"] }
+      { text: "Decisions get made here based on configurable rules.",
+        quiz: { q: "What happens in the rules engine?", options: ["Decisions based on configurable rules", "Data arrives from partners", "The overnight recompute"], answer: 0 } },
+      { text: "Most rules were added in response to one specific incident.", reveals: ["incidents"],
+        quiz: { q: "Why were most rules added?", options: ["Regulation", "In response to a specific incident", "Customer requests"], answer: 1 } },
+      { text: "Nobody deletes a rule. Removing one feels riskier than keeping a rule nobody understands.",
+        quiz: { q: "Why does nobody delete rules?", options: ["Deleting feels riskier than keeping them", "The engine doesn't allow it", "They are all still needed"], answer: 0 } },
+      { text: "The order rules run in matters, and it is not written down anywhere.", reveals: ["people"],
+        quiz: { q: "What's true about the order rules run in?", options: ["It doesn't matter", "It matters and isn't written down", "It's alphabetical"], answer: 1 } }
     ]},
     { id: "people", name: "Who to ask", layers: [
-      { text: "There is an org chart." },
-      { text: "The org chart is not how questions actually get answered." },
-      { text: "Three people carry most of the history in their heads. One of them is part-time." }
+      { text: "There is an org chart.",
+        quiz: { q: "What official guide to people exists?", options: ["An org chart", "A wiki of experts", "Nothing"], answer: 0 } },
+      { text: "The org chart is not how questions actually get answered.",
+        quiz: { q: "Does the org chart show how questions get answered?", options: ["Yes", "No"], answer: 1 } },
+      { text: "Three people carry most of the history in their heads. One of them is part-time.",
+        quiz: { q: "How many people carry most of the history?", options: ["One", "Three", "Ten"], answer: 1 } }
     ]},
     { id: "nightly", name: "The nightly batch", layers: [
-      { text: "A job that runs at 2am and recomputes almost everything." },
-      { text: "If it fails, the front door shows yesterday's yesterday. Nobody notices for a while." },
-      { text: "It has grown to take five hours. The window is six.", reveals: ["incidents"] }
+      { text: "A job that runs at 2am and recomputes almost everything.",
+        quiz: { q: "When does the nightly batch run?", options: ["Midnight", "2am", "6am"], answer: 1 } },
+      { text: "If it fails, the front door shows yesterday's yesterday. Nobody notices for a while.",
+        quiz: { q: "If the batch fails, what does the front door show?", options: ["An error page", "Yesterday's yesterday", "Nothing"], answer: 1 } },
+      { text: "It has grown to take five hours. The window is six.", reveals: ["incidents"],
+        quiz: { q: "How long is the batch's window?", options: ["Five hours", "Six hours", "Eight hours"], answer: 1 } }
     ]},
     { id: "graveyard", name: "Old migrations", layers: [
-      { text: "Folders of scripts that moved data between versions of the system." },
-      { text: "Some fields exist only because a migration once needed them." },
-      { text: "Reading these in order is the fastest way to learn why the data looks the way it does.", reveals: ["intake", "rules"] }
+      { text: "Folders of scripts that moved data between versions of the system.",
+        quiz: { q: "What's in the old migrations folders?", options: ["Scripts that moved data between versions", "Old incident reports", "Retired rules"], answer: 0 } },
+      { text: "Some fields exist only because a migration once needed them.",
+        quiz: { q: "Why do some fields exist?", options: ["A migration once needed them", "Partners require them", "The dashboard shows them"], answer: 0 } },
+      { text: "Reading these in order is the fastest way to learn why the data looks the way it does.", reveals: ["intake", "rules"],
+        quiz: { q: "What's the fastest way to learn why the data looks the way it does?", options: ["Read the migrations in order", "Read the org chart", "Read the dashboard"], answer: 0 } }
     ]},
     { id: "incidents", name: "Where things go wrong", layers: [
-      { text: "A list of past outages and their write-ups." },
-      { text: "The same three root causes keep coming back under different names." },
-      { text: "Each write-up ends with an action item. About a third were done." },
-      { text: "Read with the rules engine in mind, this is a map of why the rules exist." }
+      { text: "A list of past outages and their write-ups.",
+        quiz: { q: "What's in the incident list?", options: ["Past outages and write-ups", "Open tickets", "Customer complaints"], answer: 0 } },
+      { text: "The same three root causes keep coming back under different names.",
+        quiz: { q: "How many root causes keep coming back?", options: ["One", "Three", "Dozens"], answer: 1 } },
+      { text: "Each write-up ends with an action item. About a third were done.",
+        quiz: { q: "Roughly what share of action items were done?", options: ["All of them", "About a third", "None"], answer: 1 } },
+      { text: "Read with the rules engine in mind, this is a map of why the rules exist.",
+        quiz: { q: "Read alongside the rules engine, what do the incidents explain?", options: ["Why the rules exist", "Why the batch is slow", "Who to ask"], answer: 0 } }
     ]}
   ]
 };
@@ -119,6 +158,13 @@ function normalise(w) {
     ids.add(r.id);
     if (!Array.isArray(r.layers) || !r.layers.length) throw new Error(`Region "${r.id}" needs at least one layer.`);
     r.layers = r.layers.map(l => typeof l === "string" ? { text: l } : l);
+    r.layers.forEach((l, j) => {
+      const q = l.quiz;
+      if (!q) return;
+      if (typeof q.answer === "string") q.answer = (q.options || []).indexOf(q.answer);
+      if (!q.q || !Array.isArray(q.options) || q.options.length < 2 || !Number.isInteger(q.answer) || q.answer < 0 || q.answer >= q.options.length)
+        throw new Error(`Region "${r.id}" layer ${j + 1} has a broken quiz. It needs "q", two or more "options", and "answer" as the index of the right option.`);
+    });
   });
   w.regions.forEach(r => r.layers.forEach(l => (l.reveals || []).forEach(id => {
     if (!ids.has(id)) throw new Error(`Region "${r.id}" reveals unknown region "${id}".`);
@@ -152,7 +198,9 @@ function start(world) {
   layout(W);
   const first = W.regions[0];
   S = { x: first.x - 1 < 0 ? 0 : first.x - 1, y: first.y + (first.h >> 1), seen: new Uint8Array(W.width * W.height),
-        time: {}, unlocked: {}, hinted: new Set(), stir: "", target: null, moveAcc: 0 };
+        time: {}, unlocked: {}, hinted: new Set(), stir: "", target: null, moveAcc: 0,
+        level: 1, xp: 0, asked: new Set(), quiz: null };
+  $("quiz").hidden = true;
   cv.width = W.width * T; cv.height = W.height * T;
   $("title").textContent = W.title || "Untitled map";
   $("blurb").textContent = W.blurb || "";
@@ -163,7 +211,11 @@ function start(world) {
 
 const threshold = k => (W.secondsPerLayer || 2.5) * k * (k + 1) / 2; // deeper layers take longer
 const totalUnlocked = () => Object.values(S.unlocked).reduce((a, b) => a + b, 0);
-const sight = () => 2.5 + Math.min(4, totalUnlocked() * 0.25);     // understanding widens what you can see
+const sight = () => Math.min(7, 2.5 + (S.level - 1) * 0.9);        // higher level, wider view
+const need = () => 30 * S.level;                                     // XP to fill the current level
+const XP_LAYER = 10, XP_GATE = 15;
+const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+const quizAt = key => { const [, id, i] = key.match(/^(.*):(\d+)$/); return byId[id].layers[+i].quiz; };
 const regionHere = () => { const i = regionAt[S.y * W.width + S.x]; return i < 0 ? null : W.regions[i]; };
 
 function look() {
@@ -184,15 +236,74 @@ function unlock(r) {
   const layer = r.layers[S.unlocked[r.id] || 0];
   S.unlocked[r.id] = (S.unlocked[r.id] || 0) + 1;
   S.fresh = r.id + ":" + (S.unlocked[r.id] - 1);
+  S.xp += XP_LAYER;
   const named = [];
   (layer.reveals || []).forEach(id => {
     if (!S.unlocked[id] && !S.hinted.has(id)) { S.hinted.add(id); named.push(byId[id].name); }
   });
   if (named.length) S.stir = "Something becomes clearer: " + named.join(", ");
   renderPanel();
+  checkLevel();
+}
+
+// Full XP bar: up to 3 questions on layers already unlocked, preferring ones not asked before. 2 of 3 right levels you up.
+function checkLevel() {
+  if (S.quiz || S.xp < need()) return;
+  const done = [];
+  W.regions.forEach(r => r.layers.slice(0, S.unlocked[r.id] || 0).forEach((l, i) => l.quiz && done.push(r.id + ":" + i)));
+  const fresh = done.filter(k => !S.asked.has(k));
+  const picked = shuffle(fresh.length ? fresh : done).slice(0, 3);
+  picked.forEach(k => S.asked.add(k));
+  const up = () => { S.xp -= need(); S.level++; S.stir = `Level ${S.level}. You can see further now.`; };
+  if (!picked.length) { up(); renderPanel(); return checkLevel(); }
+  ask(`Level ${S.level + 1} check`, picked.map(quizAt), right => {
+    if (right >= Math.ceil(picked.length * 2 / 3)) up();
+    else { S.xp = Math.floor(need() * 0.7); S.stir = "Not yet. Explore a bit more and you'll get another go."; }
+  });
+}
+
+function ask(title, qs, done) {
+  S.quiz = { title, qs, i: 0, right: 0, done };
+  keys.clear(); S.target = null;
+  showQ();
+}
+
+function showQ() {
+  const z = S.quiz, q = z.qs[z.i];
+  z.answered = false;
+  z.order = shuffle(q.options.map((_, j) => j)); // shuffled so the right answer isn't always where the LLM put it
+  $("quiz").innerHTML = `<div class="card" tabindex="-1" style="outline:none"><div class="note">${esc(z.title)} · question ${z.i + 1} of ${z.qs.length}</div>
+    <h2>${esc(q.q)}</h2>${z.order.map((j, n) => `<button data-j="${j}">${n + 1}. ${esc(q.options[j])}</button>`).join("")}</div>`;
+  $("quiz").hidden = false;
+  $("quiz").querySelector(".card").focus();
+}
+
+function answer(j) {
+  const z = S.quiz, q = z.qs[z.i];
+  if (z.answered || j === undefined) return;
+  z.answered = true;
+  if (j === q.answer) z.right++;
+  $("quiz").querySelectorAll("[data-j]").forEach(b => {
+    const n = +b.dataset.j;
+    b.disabled = true;
+    if (n === q.answer) b.classList.add("right"); else if (n === j) b.classList.add("wrong");
+  });
+  $("quiz").querySelector(".card").insertAdjacentHTML("beforeend", `<button class="go">${j === q.answer ? "Right." : "Not quite."} Continue</button>`);
+  $("quiz").querySelector(".go").focus();
+}
+
+function next() {
+  const z = S.quiz;
+  if (++z.i < z.qs.length) return showQ();
+  $("quiz").hidden = true;
+  S.quiz = null;
+  z.done(z.right);
+  renderPanel();
+  checkLevel();
 }
 
 function tick(dt) {
+  if (S.quiz) return;
   S.moveAcc += dt;
   let dx = 0, dy = 0;
   if (keys.has("ArrowLeft") || keys.has("a")) dx = -1;
@@ -210,9 +321,18 @@ function tick(dt) {
   if (was !== S.in) renderPanel();
   if (!r) return;
   if (!S.unlocked[r.id]) unlock(r);
+  if (S.quiz) return;
   S.time[r.id] = (S.time[r.id] || 0) + dt;
   const k = S.unlocked[r.id];
-  if (k < r.layers.length && S.time[r.id] >= threshold(k)) unlock(r);
+  if (k < r.layers.length && S.time[r.id] >= threshold(k)) {
+    // The last layer of a place is gated by one question about its earlier layers.
+    const pool = k > 0 && k === r.layers.length - 1 ? r.layers.slice(0, k).filter(l => l.quiz).map(l => l.quiz) : [];
+    if (!pool.length) unlock(r);
+    else ask(`To go deeper into ${r.name}`, shuffle(pool).slice(0, 1), right => {
+      if (right) { S.xp += XP_GATE; unlock(r); }
+      else { S.time[r.id] = threshold(k - 1); S.stir = "Not quite. Stay a while longer and try again."; }
+    });
+  }
   const bar = document.querySelector("#here .bar i");
   if (bar) {
     const k2 = S.unlocked[r.id];
@@ -267,6 +387,7 @@ function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<":
 
 function renderPanel() {
   const r = regionHere();
+  $("lvl").innerHTML = `<b>Level ${S.level}</b><div class="bar"><i style="width:${Math.min(100, 100 * S.xp / need())}%"></i></div>${S.xp} / ${need()} XP`;
   $("here").innerHTML = r
     ? `<h2 style="color:${esc(r.color)}">${esc(r.name)}</h2>
        <div class="bar" style="color:${esc(r.color)}"><i></i></div>
@@ -292,7 +413,14 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 
+$("quiz").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b || !S.quiz) return;
+  b.classList.contains("go") ? next() : answer(+b.dataset.j);
+});
+
 addEventListener("keydown", e => {
+  if (S.quiz) { if (/^[1-9]$/.test(e.key)) answer(S.quiz.order[+e.key - 1]); return; }
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w", "a", "s", "d"].includes(k)) {
     e.preventDefault(); S.target = null;

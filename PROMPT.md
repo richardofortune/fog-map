@@ -16,6 +16,7 @@ Rules:
   - Middle layers are what you learn after working with it for a while: how it actually behaves, where it differs from the official description.
   - The last layer is the thing only people with years of experience know. It should change how you see the region.
 - Each layer is one or two plain sentences. No marketing language.
+- Give every layer a `quiz`: one multiple-choice question that someone who read that layer can answer and someone who didn't probably can't. Use 3 or 4 options. Make the wrong options plausible, like things a newcomer might assume, not jokes. `answer` is the index of the right option, counting from 0. The game shuffles options, so order doesn't matter. These questions gate each region's last layer and make up the level-up checks.
 - Use `reveals` on a layer when learning that fact makes another region matter. Use the other region's `id`. Every region except the first should be revealed by at least one layer somewhere, and a few regions should only be reachable by being revealed, not obvious from the start.
 - Put the region a newcomer would start in first. Regions are laid out on a grid in the order you list them, left to right, top to bottom, so put related regions next to each other in the list.
 - Only use facts from the source material. If you are inferring, say so in the layer text.
@@ -33,9 +34,12 @@ Output only JSON, no commentary, in exactly this shape:
       "name": "Human name",
       "color": "#e8a54b",
       "layers": [
-        { "text": "What a newcomer sees." },
-        { "text": "Something learned with time.", "reveals": ["other-region-id"] },
-        { "text": "The thing only veterans know." }
+        { "text": "What a newcomer sees.",
+          "quiz": { "q": "Question about this layer?", "options": ["Right answer", "Plausible wrong", "Plausible wrong"], "answer": 0 } },
+        { "text": "Something learned with time.", "reveals": ["other-region-id"],
+          "quiz": { "q": "...", "options": ["...", "...", "..."], "answer": 2 } },
+        { "text": "The thing only veterans know.",
+          "quiz": { "q": "...", "options": ["...", "...", "..."], "answer": 1 } }
       ]
     }
   ]
