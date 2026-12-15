@@ -1,0 +1,25 @@
+{
+  "title": "An old map",
+  "blurb": "Written before districts, landmarks, lookouts and finds. Used by tests/play.mjs.",
+  "items": [
+    { "id": "ladder", "name": "A ladder", "kind": "tool", "crosses": "mountains", "text": "Tall enough." },
+    { "id": "ferry-pass", "name": "A ferry pass", "kind": "bridge", "crosses": "water", "delay": 5, "text": "Takes a week to print." }
+  ],
+  "regions": [
+    { "id": "desk", "name": "Your desk", "character": { "name": "Pat", "role": "Sits opposite" }, "layers": [
+      "Morning. This is *your desk*. The stores are over the hills. Take the ladder.",
+      { "month": 1, "text": "The kettle is *shared*. The mugs are not.", "reveals": ["stores"], "grants": ["ladder"],
+        "quiz": { "q": "What is shared?", "options": ["The kettle", "The mugs"], "answer": "The kettle" } },
+      { "month": 2, "after": ["archive"], "text": "So you found the archive. Then you know why we keep *two of everything*." }
+    ]},
+    { "id": "stores", "name": "The stores", "character": { "name": "Lee", "role": "Keeps the stores" }, "requires": "ladder", "layers": [
+      { "month": 1, "text": "Everything here has *a label*. Some labels are right. I've asked for a ferry pass for you. The archive is over the water.", "reveals": ["archive"], "grants": ["ferry-pass"] },
+      { "month": 2, "text": "The labels that are wrong are *the old ones*." }
+    ]},
+    { "id": "archive", "name": "The archive", "character": { "name": "Noor", "role": "Archivist" }, "requires": "ferry-pass", "layers": [
+      { "month": 2, "text": "Nothing in here has been thrown away since *the flood*.",
+        "quiz": { "q": "Since when has nothing been thrown away?", "options": ["The flood", "The fire", "Last year"], "answer": 0 } },
+      { "month": 3, "text": "Which is why there are *two of everything*." }
+    ]}
+  ]
+}
