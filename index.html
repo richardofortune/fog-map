@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fog map</title>
-<meta name="claude:search" content="A fog-of-war exploration map in a branded console frame. You walk a unit across terrain hidden under fog; explored land stays dimly visible, and the edge of your sight is soft. Standing in a place reveals more about it in layers, some layers light up other places, and some give you tools, vehicles or bridges to cross water, mountains or thicket. Quizzes gate the deepest layers and level-ups. Load your own map as JSON.">
+<meta name="claude:search" content="A short fog-of-war exploration game in a branded console frame. You walk a unit across terrain hidden under fog and talk to the people who work in each place; what they tell you reveals other places, hands you tools, vehicles or bridges to cross water, mountains or thicket, and some only tell you more once you've met someone else. A goal marker guides you and the fog lifts at the end. Load your own map as JSON.">
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,16 +14,16 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 Barlow,ui-sans-serif,system-ui,sans-serif}
 body{display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh}
-h1,h2,h3,.brand b,.lvl b,.kick{font-family:"Chakra Petch",ui-sans-serif,system-ui,sans-serif}
+h1,h2,h3,.brand b,.lvl b,.kick,.who b,.por{font-family:"Chakra Petch",ui-sans-serif,system-ui,sans-serif}
 header{display:flex;align-items:center;gap:12px;padding:8px 18px;background:linear-gradient(var(--brand),color-mix(in srgb,var(--brand) 62%,#000));border-bottom:2px solid var(--accent)}
 .logo{width:36px;height:36px;flex:none;display:grid;place-items:center}
 .logo img,.logo svg{max-width:100%;max-height:100%}
-.brand b{display:block;font-size:19px;line-height:1.1;letter-spacing:.02em}
+.brand b{display:block;font-size:19px;line-height:1.1}
 .brand span{font-size:12px;opacity:.8}
 .mapname{margin-left:auto;text-align:right}
 .mapname h1{font-size:16px;margin:0;line-height:1.2}
 .mapname div{font-size:12px;opacity:.8;max-width:46ch}
-main{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:0}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
 .board{position:relative;margin:14px;padding:28px 16px 16px 30px;background:#0b0e12;border:1px solid var(--line);border-radius:3px;
   box-shadow:inset 0 0 0 5px #080a0d,inset 0 0 0 6px color-mix(in srgb,var(--brand) 70%,transparent),0 0 40px #000 inset;display:grid;place-items:center;min-height:0;overflow:hidden}
 .board::before,.board::after{content:"";position:absolute;width:26px;height:26px;border:3px solid var(--accent);pointer-events:none}
@@ -37,45 +37,62 @@ canvas{display:block;max-width:100%;max-height:calc(100vh - 176px);cursor:crossh
 .cols span,.rows span{display:grid;place-items:center}
 aside{margin:14px 14px 14px 0;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--brand);padding:16px;overflow:auto}
 .kick{font-size:11px;font-weight:600;color:var(--accent);margin:16px 0 6px}
-.lvl{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--dim)}
+.goal{border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:4px;padding:10px 12px}
+.goal .kick{margin:0 0 2px}
+#goal{font-size:17px;font-weight:600;line-height:1.35}
+.lvl{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--dim);margin-top:14px}
 .lvl b{color:var(--ink);font-size:14px}
-.lvl .bar{flex:1;margin:0;color:var(--accent)}
-#here{min-height:84px;margin-top:14px}
-#here h2{font-size:17px;margin:0}
-.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin:8px 0 4px}
-.bar i{display:block;height:100%;width:0;background:currentColor;transition:width .2s linear}
+.bar{flex:1;height:4px;background:var(--line);border-radius:2px;overflow:hidden;color:var(--accent)}
+.bar i{display:block;height:100%;background:currentColor;transition:width .3s}
+.stats{font-size:12px;color:var(--dim);margin-top:6px}
 .note{color:var(--dim);font-size:12px}
-.stir{color:#f3dc9f;font-size:12px;margin-top:6px}
 .kit{display:grid;gap:6px}
 .item{display:flex;gap:10px;align-items:center;padding:6px 8px;background:#151a21;border:1px solid var(--line);border-radius:4px}
 .item.missing{opacity:.5;border-style:dashed}
 .item svg{width:22px;height:22px;flex:none;color:var(--accent)}
 .item b{display:block;font-size:13px}
-.item span{font-size:11px;color:var(--dim)}
-.region{border-top:1px solid var(--line);padding:10px 0}
-.region h3{margin:0 0 4px;font-size:14px;display:flex;gap:8px;align-items:center}
+.item span{font-size:12px;color:var(--dim)}
+.region{border-top:1px solid var(--line);padding:9px 0}
+.region h3{margin:0 0 2px;font-size:14px;display:flex;gap:8px;align-items:center}
+.region h3 span.where{font:400 12px Barlow,sans-serif;color:var(--dim)}
 .dot{width:9px;height:9px;border-radius:2px;flex:none;transform:rotate(45deg)}
-.region p{margin:4px 0 4px 17px}
-.region p.new{animation:in 1.4s ease-out}
+.region p{margin:4px 0 4px 17px;font-size:14px}
 .region .note{margin-left:17px}
 .got{color:var(--accent);font-size:12px;white-space:nowrap}
 .err{color:#ff8a80;font-size:12px;white-space:pre-wrap}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px;font-size:12px}
 .tools label,.tools button{font:inherit;color:var(--ink);background:#161b22;border:1px solid var(--line);border-radius:3px;padding:4px 9px;cursor:pointer}
-#drop{position:fixed;inset:0;display:none;place-items:center;background:#000c;font-size:18px;pointer-events:none}
-#quiz{position:fixed;inset:0;display:grid;place-items:center;background:#000b;padding:16px;z-index:5}
-#quiz[hidden]{display:none}
-#quiz .card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:4px;padding:22px;max-width:460px;width:100%}
-#quiz h2{font-size:19px;line-height:1.3;margin:6px 0 14px}
-#quiz button{display:block;width:100%;min-height:44px;text-align:left;font:inherit;color:var(--ink);background:#161b22;border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:6px 0;cursor:pointer}
-#quiz button:hover:not(:disabled){border-color:#4a5360}
-#quiz button.right{border-color:#98c379;background:#1d2a1b}
-#quiz button.wrong{border-color:#e06c75;background:#2c1a1d}
-#quiz .go{margin-top:14px;text-align:center;background:#232a33}
+#talk{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:min(680px,calc(100% - 48px));display:flex;gap:14px;align-items:flex-start;
+  background:rgba(9,12,16,.97);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:0;padding:14px 16px 10px;cursor:pointer;z-index:3;box-shadow:0 12px 40px #000}
+#talk[hidden]{display:none}
+.por{width:54px;height:54px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:19px;font-weight:700;color:#0b0e12;box-shadow:0 0 0 3px #0b0e12,0 0 0 4px var(--accent)}
+.tb{flex:1}
+.who{font-size:13px;color:var(--dim)}
+.who b{color:var(--ink);font-size:16px;margin-right:4px}
+#line{font-size:18px;line-height:1.45;margin:4px 0 8px;min-height:2.9em}
+#opts button{display:block;width:100%;min-height:44px;text-align:left;font:inherit;color:var(--ink);background:#161b22;border:1px solid var(--line);border-radius:4px;padding:9px 12px;margin:6px 0;cursor:pointer}
+#opts button:hover:not(:disabled){border-color:#4a5360}
+#opts button.right{border-color:#98c379;background:#1d2a1b}
+#opts button.wrong{border-color:#e06c75;background:#2c1a1d}
+#hint{font-size:11px;color:var(--dim);text-align:right}
+#toast{position:absolute;top:22px;left:50%;transform:translate(-50%,-10px);opacity:0;transition:opacity .3s,transform .3s;background:rgba(9,12,16,.97);border:1px solid var(--accent);border-radius:4px;
+  padding:10px 14px;display:flex;gap:12px;align-items:center;z-index:4;pointer-events:none;max-width:calc(100% - 48px)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast svg{width:28px;height:28px;color:var(--accent);flex:none}
+#toast b{display:block;font-family:"Chakra Petch",sans-serif;font-size:15px}
+#toast span{font-size:13px;color:var(--dim)}
+.modal{position:fixed;inset:0;display:grid;place-items:center;background:#000c;z-index:6;padding:16px}
+.modal[hidden]{display:none}
+.modal .card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:0;padding:26px;max-width:520px;width:100%}
+.modal h2{font-size:30px;line-height:1.08;margin:4px 0 10px}
+.modal p{margin:8px 0}
+.modal ul{padding-left:18px;margin:12px 0 20px}
+.modal li{margin:7px 0}
+.modal .go{font:600 16px "Chakra Petch",sans-serif;color:#0b0e12;background:var(--accent);border:0;border-radius:3px;padding:11px 22px;cursor:pointer;min-height:44px}
 button:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
-@keyframes in{from{opacity:0;transform:translateY(4px);color:#fff}}
-@media (prefers-reduced-motion:reduce){.region p.new{animation:none}.bar i{transition:none}}
-@media (max-width:860px){body{height:auto}main{grid-template-columns:1fr}aside{margin:0 14px 14px}canvas{max-height:70vh}.mapname div{display:none}}
+#drop{position:fixed;inset:0;display:none;place-items:center;background:#000c;font-size:18px;pointer-events:none;z-index:7}
+@media (prefers-reduced-motion:reduce){#toast,.bar i{transition:none}}
+@media (max-width:860px){body{height:auto}main{grid-template-columns:1fr}aside{margin:0 14px 14px}canvas{max-height:70vh}.mapname div{display:none}#line{font-size:16px}}
 </style>
 </head>
 <body>
@@ -89,110 +106,126 @@ button:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-
     <div class="map">
       <div class="cols" id="cols"></div>
       <div class="rows" id="rows"></div>
-      <canvas id="map" aria-label="Map. Move with arrow keys or WASD, or click a spot to walk there."></canvas>
+      <canvas id="map" aria-label="Map. Click a spot or a person to walk there, or use the arrow keys or WASD."></canvas>
+    </div>
+    <div id="toast" role="status"></div>
+    <div id="talk" hidden role="dialog" aria-label="Conversation">
+      <div class="por" id="por"></div>
+      <div class="tb">
+        <div class="who" id="who"></div>
+        <div id="line" aria-live="polite"></div>
+        <div id="opts"></div>
+        <div id="hint"></div>
+      </div>
     </div>
   </div>
   <aside>
+    <div class="goal"><div class="kick">Goal</div><div id="goal"></div></div>
     <div class="lvl" id="lvl"></div>
-    <div id="here"></div>
+    <div class="stats" id="stats"></div>
     <div class="kick">Kit</div>
     <div class="kit" id="kit"></div>
-    <div class="kick">Journal</div>
+    <div class="kick">Notebook</div>
     <div id="journal"></div>
     <div class="tools">
       <label>Load map JSON<input type="file" id="file" accept=".json,application/json" hidden></label>
       <button id="reset">Restart</button>
       <button id="peek" title="Show the whole map (for checking content)">Peek</button>
     </div>
-    <div class="note">Arrows / WASD or click to move. Stay in a place to learn more about it. Drop a JSON file anywhere to load a new map.</div>
+    <div class="note">Click the ground or a person to walk there. Arrows or WASD also work. Space or Enter moves a conversation on.</div>
     <div class="err" id="err"></div>
   </aside>
 </main>
+<div class="modal" id="intro" hidden><div class="card">
+  <div class="kick" id="introBrand"></div>
+  <h2 id="introTitle"></h2>
+  <p id="introBlurb" class="note"></p>
+  <ul>
+    <li>You've just arrived. Most of the map is dark.</li>
+    <li>Walk up to people. They'll tell you how things really work here.</li>
+    <li>What they tell you opens up the map: new places, and the kit to reach them. Some will tell you more once you've met someone else.</li>
+  </ul>
+  <button class="go" id="startBtn">Start exploring</button>
+</div></div>
+<div class="modal" id="outro" hidden><div class="card">
+  <div class="kick">Map complete</div>
+  <h2>You can see the whole thing now.</h2>
+  <p id="outroStats"></p>
+  <p class="note">At the start it was a dashboard and a lot of dark. Every conversation showed you something that made another part of the map make sense.</p>
+  <button class="go" id="againBtn">Play again</button>
+</div></div>
 <div id="drop">Drop map JSON</div>
-<div id="quiz" hidden role="dialog" aria-modal="true" aria-label="Quiz"></div>
 
 <script>
 // Sample world. Replace by loading JSON made with PROMPT.md (file picker, drag-drop, or ?src=url).
 const SAMPLE = {
   brand: { name: "Fog map", tagline: "Learn the territory", primary: "#2b6f63", accent: "#f0c05a" },
   title: "The system you just joined",
-  blurb: "Generic placeholder. Each place gives up more the longer you stay.",
-  secondsPerLayer: 2.5,
+  blurb: "Generic placeholder content. Swap in your own with PROMPT.md.",
   items: [
     { id: "batch-logs", name: "The batch logs", kind: "tool", crosses: "thicket", text: "Where the overnight job writes what it did." },
     { id: "git-history", name: "Git history", kind: "bridge", crosses: "water", text: "Every change, with who made it and why." },
-    { id: "pairing", name: "Pairing with a veteran", kind: "vehicle", crosses: "mountains", text: "Someone who has been here for years, walking you through it." },
-    { id: "on-call", name: "An on-call shadow shift", kind: "vehicle", crosses: "water", text: "A week next to whoever gets paged." }
+    { id: "pairing", name: "A pairing session with Ruth", kind: "vehicle", crosses: "mountains", text: "Someone who has been here for years, walking you through it." },
+    { id: "on-call", name: "A shadow on-call shift", kind: "vehicle", crosses: "water", text: "A week next to whoever gets paged." }
   ],
   regions: [
-    { id: "front-door", name: "The front door", layers: [
-      { text: "A dashboard. Some charts. This is what everyone sees on day one.",
-        quiz: { q: "What does everyone see on day one?", options: ["A dashboard with charts", "The rules engine", "The incident log"], answer: 0 } },
-      { text: "The charts update overnight, not live. The batch logs say when.", reveals: ["nightly"], grants: ["batch-logs"],
-        quiz: { q: "How often do the front-page charts update?", options: ["Live", "Overnight", "Weekly"], answer: 1 } },
-      { text: "So every number on the front page is a day old. People who have been here a while mentally add yesterday.",
-        quiz: { q: "What do long-timers do with front-page numbers?", options: ["Ignore them", "Mentally add yesterday", "Check them against intake"], answer: 1 } }
+    { id: "front-door", name: "The front door", character: { name: "Mia", role: "Product analyst" }, layers: [
+      { text: "Welcome! This dashboard is what everyone looks at on day one. The numbers come in from partners through Intake, just east of here.", reveals: ["intake"],
+        quiz: { q: "What does everyone look at on day one?", options: ["The dashboard", "The rules engine", "The incident log"], answer: 0 } },
+      { text: "Between us, it only updates overnight. Dev runs the nightly batch, south of here. Take these batch logs, they'll get you through the thicket around it.", reveals: ["nightly"], grants: ["batch-logs"],
+        quiz: { q: "How often does the dashboard update?", options: ["Live", "Overnight", "Weekly"], answer: 1 } },
+      { text: "You've met Dev, so you'll get this: every number on this dashboard is a day old. The people who've been here a while add yesterday in their heads.", after: ["nightly"] }
     ]},
-    { id: "intake", name: "Intake", layers: [
-      { text: "Data arrives here from outside partners.",
-        quiz: { q: "Where does intake data come from?", options: ["Outside partners", "The nightly batch", "Customer support"], answer: 0 } },
-      { text: "Every partner sends a slightly different shape of the same thing.",
-        quiz: { q: "What differs between partners?", options: ["How often they send", "The shape of what they send", "Who they send it to"], answer: 1 } },
-      { text: "There is one translator per partner, each written by a different person in a different year. Git history shows who and when.", reveals: ["graveyard"], grants: ["git-history"],
+    { id: "intake", name: "Intake", character: { name: "Tomasz", role: "Integrations engineer" }, layers: [
+      { text: "Partners send us their data here. Every one of them sends a slightly different shape of the same thing.",
+        quiz: { q: "What's different about each partner's data?", options: ["How often it arrives", "Its shape", "Who it goes to"], answer: 1 } },
+      { text: "So there's one translator per partner, each written by a different person in a different year. Git history is the only way to see why. It'll get you across the water to Old migrations.", reveals: ["graveyard"], grants: ["git-history"],
         quiz: { q: "How many translators are there?", options: ["One shared translator", "One per partner", "None, partners use a standard format"], answer: 1 } },
-      { text: "When a partner changes format, nothing breaks loudly. Records just get quietly thinner.",
-        quiz: { q: "What happens when a partner changes format?", options: ["Intake rejects the file", "An alert fires", "Records quietly get thinner"], answer: 2 } }
+      { text: "Ruth knows who wrote most of them. She's up in the north-east corner.", reveals: ["people"],
+        quiz: { q: "Who knows who wrote the translators?", options: ["Ruth", "Mia", "Nobody"], answer: 0 } },
+      { text: "Read Kenji's migrations? Then you know the scary part. When a partner changes format, nothing breaks loudly. Records just get quietly thinner.", after: ["graveyard"] }
     ]},
-    { id: "people", name: "Who to ask", layers: [
-      { text: "There is an org chart.",
-        quiz: { q: "What official guide to people exists?", options: ["An org chart", "A wiki of experts", "Nothing"], answer: 0 } },
-      { text: "The org chart is not how questions actually get answered.",
-        quiz: { q: "Does the org chart show how questions get answered?", options: ["Yes", "No"], answer: 1 } },
-      { text: "Three people carry most of the history in their heads. One of them is part-time, and happy to pair.", grants: ["pairing"],
-        quiz: { q: "How many people carry most of the history?", options: ["One", "Three", "Ten"], answer: 1 } }
+    { id: "people", name: "Who to ask", character: { name: "Ruth", role: "Here for eleven years" }, layers: [
+      { text: "There's an org chart. It's not how questions actually get answered.",
+        quiz: { q: "Is the org chart how questions get answered?", options: ["Yes", "No"], answer: 1 } },
+      { text: "Three of us carry most of the history. I'm part-time, but I'll pair with you. That gets you over the mountains to Priya and the rules engine.", reveals: ["rules"], grants: ["pairing"],
+        quiz: { q: "How many people carry most of the history?", options: ["One", "Three", "Ten"], answer: 1 } },
+      { text: "Priya told you the order of the rules matters? That order lives in my head and nowhere else. That's the real risk in this place.", after: ["rules"] }
     ]},
-    { id: "nightly", name: "The nightly batch", requires: "batch-logs", layers: [
-      { text: "A job that runs at 2am and recomputes almost everything.",
+    { id: "nightly", name: "The nightly batch", character: { name: "Dev", role: "On call this week" }, requires: "batch-logs", layers: [
+      { text: "The batch runs at 2am and recomputes almost everything.",
         quiz: { q: "When does the nightly batch run?", options: ["Midnight", "2am", "6am"], answer: 1 } },
-      { text: "If it fails, the front door shows yesterday's yesterday. Nobody notices for a while.",
-        quiz: { q: "If the batch fails, what does the front door show?", options: ["An error page", "Yesterday's yesterday", "Nothing"], answer: 1 } },
-      { text: "It has grown to take five hours. The window is six. Whoever is on call knows this best.", reveals: ["incidents"], grants: ["on-call"],
-        quiz: { q: "How long is the batch's window?", options: ["Five hours", "Six hours", "Eight hours"], answer: 1 } }
+      { text: "When it fails, the dashboard shows yesterday's yesterday. Nobody notices for hours.",
+        quiz: { q: "If the batch fails, what does the dashboard show?", options: ["An error", "Yesterday's yesterday", "Nothing"], answer: 1 } },
+      { text: "It takes five hours now. The window is six. Shadow my on-call shift and you'll see Sam's team pick up the pieces, across the water down south.", reveals: ["incidents"], grants: ["on-call"] }
     ]},
-    { id: "graveyard", name: "Old migrations", requires: "git-history", layers: [
-      { text: "Folders of scripts that moved data between versions of the system.",
-        quiz: { q: "What's in the old migrations folders?", options: ["Scripts that moved data between versions", "Old incident reports", "Retired rules"], answer: 0 } },
-      { text: "Some fields exist only because a migration once needed them.",
-        quiz: { q: "Why do some fields exist?", options: ["A migration once needed them", "Partners require them", "The dashboard shows them"], answer: 0 } },
-      { text: "Reading these in order is the fastest way to learn why the data looks the way it does.", reveals: ["intake", "rules"],
-        quiz: { q: "What's the fastest way to learn why the data looks the way it does?", options: ["Read the migrations in order", "Read the org chart", "Read the dashboard"], answer: 0 } }
+    { id: "graveyard", name: "Old migrations", character: { name: "Kenji", role: "Wrote half of these" }, requires: "git-history", layers: [
+      { text: "These are the scripts that moved our data between versions of the system.",
+        quiz: { q: "What are the old migrations?", options: ["Scripts that moved data between versions", "Old incident reports", "Retired rules"], answer: 0 } },
+      { text: "Half the weird fields you'll find exist because a migration needed them once.",
+        quiz: { q: "Why do some odd fields exist?", options: ["A migration needed them once", "Partners asked for them", "The dashboard shows them"], answer: 0 } },
+      { text: "Read them in order and the data finally makes sense. Tell Tomasz I said so." }
     ]},
-    { id: "rules", name: "The rules engine", requires: "pairing", layers: [
-      { text: "Decisions get made here based on configurable rules.",
-        quiz: { q: "What happens in the rules engine?", options: ["Decisions based on configurable rules", "Data arrives from partners", "The overnight recompute"], answer: 0 } },
-      { text: "Most rules were added in response to one specific incident.", reveals: ["incidents"],
-        quiz: { q: "Why were most rules added?", options: ["Regulation", "In response to a specific incident", "Customer requests"], answer: 1 } },
-      { text: "Nobody deletes a rule. Removing one feels riskier than keeping a rule nobody understands.",
-        quiz: { q: "Why does nobody delete rules?", options: ["Deleting feels riskier than keeping them", "The engine doesn't allow it", "They are all still needed"], answer: 0 } },
-      { text: "The order rules run in matters, and it is not written down anywhere.", reveals: ["people"],
-        quiz: { q: "What's true about the order rules run in?", options: ["It doesn't matter", "It matters and isn't written down", "It's alphabetical"], answer: 1 } }
+    { id: "rules", name: "The rules engine", character: { name: "Priya", role: "Owns the rules engine" }, requires: "pairing", layers: [
+      { text: "Every decision the product makes goes through these rules.",
+        quiz: { q: "What goes through the rules engine?", options: ["Every product decision", "Partner data", "The overnight recompute"], answer: 0 } },
+      { text: "Most rules were added after one specific incident. Nobody deletes them. It feels riskier than keeping a rule nobody understands.", reveals: ["incidents"],
+        quiz: { q: "Why does nobody delete rules?", options: ["It feels riskier than keeping them", "The engine won't allow it", "They're all still needed"], answer: 0 } },
+      { text: "Here's the thing nobody writes down: the order the rules run in matters. Ruth is the only one who really knows it." }
     ]},
-    { id: "incidents", name: "Where things go wrong", requires: "on-call", layers: [
-      { text: "A list of past outages and their write-ups.",
-        quiz: { q: "What's in the incident list?", options: ["Past outages and write-ups", "Open tickets", "Customer complaints"], answer: 0 } },
+    { id: "incidents", name: "Where things go wrong", character: { name: "Sam", role: "Runs incident reviews" }, requires: "on-call", layers: [
+      { text: "Every outage gets a write-up here.",
+        quiz: { q: "What's kept here?", options: ["Outage write-ups", "Open tickets", "Customer complaints"], answer: 0 } },
       { text: "The same three root causes keep coming back under different names.",
         quiz: { q: "How many root causes keep coming back?", options: ["One", "Three", "Dozens"], answer: 1 } },
-      { text: "Each write-up ends with an action item. About a third were done.",
-        quiz: { q: "Roughly what share of action items were done?", options: ["All of them", "About a third", "None"], answer: 1 } },
-      { text: "Read with the rules engine in mind, this is a map of why the rules exist.",
-        quiz: { q: "Read alongside the rules engine, what do the incidents explain?", options: ["Why the rules exist", "Why the batch is slow", "Who to ask"], answer: 0 } }
+      { text: "You've seen Priya's rules. Read these next to them and you'll see what this list really is: the reason each rule exists.", after: ["rules"] }
     ]}
   ]
 };
 
 const T = 20, CELL_W = 17, CELL_H = 14, PAD = 2, MOAT = 2;
+const XP_LINE = 10, XP_GATE = 15;
 const PALETTE = ["#e8a54b", "#5fb3b3", "#c678dd", "#98c379", "#e06c75", "#61afef", "#d19a66", "#56b6c2"];
-// Terrain codes: 0-3 open ground anyone can walk; 4-6 barriers that need kit.
 const GROUND = ["#3b5836", "#486840", "#7a6e4e", "#2d4729"];
 const BARRIER = { water: { id: 4, c: "#1c4863", label: "Water" }, mountains: { id: 5, c: "#57534e", label: "Mountains" }, thicket: { id: 6, c: "#18291a", label: "Thicket" } };
 const BARRIER_BY_ID = { 4: "water", 5: "mountains", 6: "thicket" };
@@ -200,16 +233,18 @@ const KINDS = ["tool", "vehicle", "bridge"];
 const ICON = {
   tool: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 6l4 4M4 20l9-9"/><path d="M13 4c2-2 6-1 7 1l-3 3-3-1-1-3z"/></svg>',
   vehicle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 15h18l-3 4H6z"/><path d="M12 15V4l6 9h-6"/></svg>',
-  bridge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9h20M4 9v10M20 9v10"/><path d="M4 19c2-6 14-6 16 0"/></svg>'
+  bridge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9h20M4 9v10M20 9v10"/><path d="M4 19c2-6 14-6 16 0"/></svg>',
+  level: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>'
 };
 const COMPASS = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="2" opacity=".6"/><path d="M18 4l4 14-4 14-4-14z" fill="var(--accent)"/><path d="M18 18l4 0-4 14z" fill="#000" opacity=".35"/></svg>';
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const $ = id => document.getElementById(id);
 const cv = $("map"), cx = cv.getContext("2d");
 const terC = document.createElement("canvas");
 const fogC = document.createElement("canvas"), fx = fogC.getContext("2d");
 const keys = new Set();
-let W, S, ter, regionAt, bridgeAt, byId, itemById, fogImg, accent, peek = false, raw;
+let W, S, ter, regionAt, bridgeAt, byId, itemById, fogImg, accent, talk = null, peek = false, raw;
 
 function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
 function hash(i, j, seed) {
@@ -223,7 +258,11 @@ function noise(x, y, seed) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
+const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+const initials = n => n.split(/\s+/).filter(w => /^[A-Za-z]/.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "?";
+const who = r => `${r.character.name} at ${r.name}`;
 
+// ---------- loading ----------
 function normalise(w) {
   if (!w || !Array.isArray(w.regions) || !w.regions.length) throw new Error("Map JSON needs a non-empty \"regions\" array.");
   w.items = Array.isArray(w.items) ? w.items : [];
@@ -240,35 +279,44 @@ function normalise(w) {
     if (!r.id || !r.name) throw new Error(`Region ${i} needs an "id" and a "name".`);
     if (ids.has(r.id)) throw new Error(`Duplicate region id "${r.id}".`);
     ids.add(r.id);
+    r.character = r.character && r.character.name ? r.character : { name: `Someone at ${r.name}`, role: "" };
     if (Array.isArray(r.requires)) r.requires = r.requires[0];
     if (r.requires && !items.has(r.requires)) throw new Error(`Region "${r.id}" requires unknown item "${r.requires}".`);
-    if (i === 0 && r.requires) throw new Error(`The first region is where the player starts, so it can't require an item.`);
+    if (i === 0 && r.requires) throw new Error("The first region is where the player starts, so it can't require an item.");
     if (!Array.isArray(r.layers) || !r.layers.length) throw new Error(`Region "${r.id}" needs at least one layer.`);
     r.layers = r.layers.map(l => typeof l === "string" ? { text: l } : l);
     r.layers.forEach((l, j) => {
-      (l.grants || []).forEach(g => { if (!items.has(g)) throw new Error(`Region "${r.id}" layer ${j + 1} grants unknown item "${g}".`); });
+      l.after = l.after ? [].concat(l.after) : [];
+      (l.grants || []).forEach(g => { if (!items.has(g)) throw new Error(`Region "${r.id}" line ${j + 1} grants unknown item "${g}".`); });
       const q = l.quiz;
       if (!q) return;
       if (typeof q.answer === "string") q.answer = (q.options || []).indexOf(q.answer);
       if (!q.q || !Array.isArray(q.options) || q.options.length < 2 || !Number.isInteger(q.answer) || q.answer < 0 || q.answer >= q.options.length)
-        throw new Error(`Region "${r.id}" layer ${j + 1} has a broken quiz. It needs "q", two or more "options", and "answer" as the index of the right option.`);
+        throw new Error(`Region "${r.id}" line ${j + 1} has a broken quiz. It needs "q", two or more "options", and "answer" as the index of the right option.`);
     });
   });
-  w.regions.forEach(r => r.layers.forEach(l => (l.reveals || []).forEach(id => {
-    if (!ids.has(id)) throw new Error(`Region "${r.id}" reveals unknown region "${id}".`);
-  })));
-  // Every region must be reachable: walk the unlock chain from the open regions.
-  const have = new Set(), open = new Set();
+  w.regions.forEach(r => r.layers.forEach((l, j) => {
+    (l.reveals || []).forEach(id => { if (!ids.has(id)) throw new Error(`Region "${r.id}" reveals unknown region "${id}".`); });
+    l.after.forEach(id => { if (!ids.has(id) || id === r.id) throw new Error(`Region "${r.id}" line ${j + 1} waits for unknown region "${id}".`); });
+  }));
+  // Play it through: every region reachable and every line hearable.
+  const have = new Set(), open = new Set(), heard = {};
   for (let changed = true; changed;) {
     changed = false;
     w.regions.forEach(r => {
-      if (open.has(r.id) || (r.requires && !have.has(r.requires))) return;
-      open.add(r.id); changed = true;
-      r.layers.forEach(l => (l.grants || []).forEach(g => have.add(g)));
+      if (!open.has(r.id)) {
+        if (r.requires && !have.has(r.requires)) return;
+        open.add(r.id); heard[r.id] = 0; changed = true;
+      }
+      while (heard[r.id] < r.layers.length && r.layers[heard[r.id]].after.every(id => open.has(id))) {
+        (r.layers[heard[r.id]].grants || []).forEach(g => have.add(g));
+        heard[r.id]++; changed = true;
+      }
     });
   }
-  const stuck = w.regions.filter(r => !open.has(r.id));
-  if (stuck.length) throw new Error("These regions can't be reached: " + stuck.map(r => `"${r.id}" needs "${r.requires}"`).join(", ") + ". A layer in a reachable region has to grant that item.");
+  const problems = w.regions.map(r => !open.has(r.id) ? `"${r.id}" needs "${r.requires}", which nothing reachable grants`
+    : heard[r.id] < r.layers.length ? `"${r.id}" line ${heard[r.id] + 1} waits for a region that can't be reached` : "").filter(Boolean);
+  if (problems.length) throw new Error("This map can't be finished: " + problems.join("; ") + ".");
   return w;
 }
 
@@ -289,6 +337,7 @@ function layout(w) {
     r.w = 6 + (rnd() * 3 | 0); r.h = 4 + (rnd() * 3 | 0);
     r.x = PAD + c * CELL_W + m + (rnd() * (CELL_W - r.w - 2 * m + 1) | 0);
     r.y = PAD + row * CELL_H + m + (rnd() * (CELL_H - r.h - 2 * m + 1) | 0);
+    r.cx = r.x + (r.w >> 1); r.cy = r.y + (r.h >> 1);
     r.color = r.color || PALETTE[i % PALETTE.length];
     for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) regionAt[y * w.width + x] = i;
     if (!r.requires) return;
@@ -298,10 +347,10 @@ function layout(w) {
       if (d >= 1 && (d <= MOAT || (d === 3 && rnd() < 0.55))) ter[y * w.width + x] = b;
     }
     if (it.kind === "bridge") { // span the moat on the side facing the start
-      const s = w.regions[0], dx = (s.x + s.w / 2) - (r.x + r.w / 2), dy = (s.y + s.h / 2) - (r.y + r.h / 2);
+      const s = w.regions[0], dx = s.cx - r.cx, dy = s.cy - r.cy, horiz = Math.abs(dx) > Math.abs(dy);
       for (let k = 1; k <= 3; k++) {
-        const x = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? r.x - k : r.x + r.w - 1 + k) : r.x + (r.w >> 1);
-        const y = Math.abs(dx) > Math.abs(dy) ? r.y + (r.h >> 1) : (dy < 0 ? r.y - k : r.y + r.h - 1 + k);
+        const x = horiz ? (dx < 0 ? r.x - k : r.x + r.w - 1 + k) : r.cx;
+        const y = horiz ? r.cy : (dy < 0 ? r.y - k : r.y + r.h - 1 + k);
         if (ter[y * w.width + x] === b) bridgeAt.set(y * w.width + x, it.id);
       }
     }
@@ -358,10 +407,10 @@ function start(world) {
   paintTerrain();
   applyBrand(W.brand);
   const first = W.regions[0];
-  S = { x: first.x - 2, y: first.y + (first.h >> 1), seen: new Uint8Array(W.width * W.height),
-        time: {}, unlocked: {}, hinted: new Set(), items: new Set(), stir: "", path: [], goal: null, moveAcc: 0,
-        level: 1, xp: 0, asked: new Set(), quiz: null };
-  $("quiz").hidden = true;
+  S = { x: first.x - 2, y: first.cy, seen: new Uint8Array(W.width * W.height), heard: {}, met: new Set(), hinted: new Set(), items: new Set(),
+        path: [], goal: null, talkTo: null, snooze: null, moveAcc: 0, level: 1, xp: 0, fx: [], later: [], started: false, finale: 0, t0: 0, objective: null };
+  if (talk) { clearInterval(talk.timer); talk = null; }
+  $("talk").hidden = true; $("outro").hidden = true;
   cv.width = W.width * T; cv.height = W.height * T;
   fogC.width = W.width; fogC.height = W.height;
   fogImg = fx.createImageData(W.width, W.height);
@@ -370,20 +419,30 @@ function start(world) {
   $("rows").innerHTML = `<span style="flex:0 0 ${pr(PAD)}"></span>` + Array.from({ length: W.rows }, (_, r) => `<span style="flex:0 0 ${pr(CELL_H)}">${r + 1}</span>`).join("");
   $("title").textContent = W.title || "Untitled map";
   $("blurb").textContent = W.blurb || "";
+  $("introBrand").textContent = (W.brand && W.brand.name) || "Fog map";
+  $("introTitle").textContent = W.title || "Untitled map";
+  $("introBlurb").textContent = W.blurb || "";
   $("err").textContent = "";
   look();
   renderPanel();
+  $("intro").hidden = false;
+  $("startBtn").focus();
 }
 
-const threshold = k => (W.secondsPerLayer || 2.5) * k * (k + 1) / 2; // deeper layers take longer
-const totalUnlocked = () => Object.values(S.unlocked).reduce((a, b) => a + b, 0);
-const sight = () => Math.min(8, 3.5 + (S.level - 1) * 0.9);        // higher level, wider view
-const need = () => 30 * S.level;                                     // XP to fill the current level
-const XP_LAYER = 10, XP_GATE = 15;
-const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
-const quizAt = key => { const [, id, i] = key.match(/^(.*):(\d+)$/); return byId[id].layers[+i].quiz; };
-const regionHere = () => { const i = regionAt[S.y * W.width + S.x]; return i < 0 ? null : W.regions[i]; };
+// ---------- rules ----------
+const need = () => 30 * S.level;
+const sight = () => Math.min(8, 3.5 + (S.level - 1) * 0.9);
+const totalLines = () => W.regions.reduce((a, r) => a + r.layers.length, 0);
+const heardLines = () => W.regions.reduce((a, r) => a + (S.heard[r.id] || 0), 0);
 const sector = (x, y) => String.fromCharCode(65 + Math.max(0, Math.min(W.cols - 1, Math.floor((x - PAD) / CELL_W)))) + (Math.max(0, Math.min(W.rows - 1, Math.floor((y - PAD) / CELL_H))) + 1);
+const near = r => Math.max(Math.abs(r.cx - S.x), Math.abs(r.cy - S.y)) <= 1;
+const known = r => S.met.has(r.id) || S.hinted.has(r.id) || regionSeen(r);
+
+function talkState(r) {
+  const i = S.heard[r.id] || 0;
+  if (i >= r.layers.length) return "done";
+  return r.layers[i].after.some(id => !S.met.has(id)) ? "wait" : "new";
+}
 
 function passable(x, y) {
   if (x < 0 || y < 0 || x >= W.width || y >= W.height) return false;
@@ -402,14 +461,18 @@ function look() {
       if (Math.hypot(x - S.x, y - S.y) <= R) S.seen[y * W.width + x] = 1;
 }
 
+function regionSeen(r) {
+  if (peek) return true;
+  for (let y = Math.max(0, r.y - MOAT); y < Math.min(W.height, r.y + r.h + MOAT); y++)
+    for (let x = Math.max(0, r.x - MOAT); x < Math.min(W.width, r.x + r.w + MOAT); x++) if (S.seen[y * W.width + x]) return true;
+  return false;
+}
+
 function go(x, y) { S.x = x; S.y = y; look(); }
 
 function bump(x, y) {
-  if (x < 0 || y < 0 || x >= W.width || y >= W.height) return;
-  const t = ter[y * W.width + x];
-  if (t < 4) return;
-  const msg = `${BARRIER[BARRIER_BY_ID[t]].label}. You need something that gets you across.`;
-  if (S.stir !== msg) { S.stir = msg; renderPanel(); }
+  if (x < 0 || y < 0 || x >= W.width || y >= W.height || ter[y * W.width + x] < 4) return;
+  toast(ICON.tool, BARRIER[BARRIER_BY_ID[ter[y * W.width + x]]].label, "You need the right kit to get across. Someone out there has it.", "bump");
 }
 
 function step(dx, dy) {
@@ -440,84 +503,161 @@ function pathTo(tx, ty) {
   return { path: path.reverse(), reached: bestD === 0 };
 }
 
-function unlock(r) {
-  const layer = r.layers[S.unlocked[r.id] || 0];
-  S.unlocked[r.id] = (S.unlocked[r.id] || 0) + 1;
-  S.fresh = r.id + ":" + (S.unlocked[r.id] - 1);
-  S.xp += XP_LAYER;
-  const named = [], got = [];
-  (layer.reveals || []).forEach(id => {
-    if (!S.unlocked[id] && !S.hinted.has(id)) { S.hinted.add(id); named.push(byId[id].name); }
+// ---------- effects ----------
+let toastQ = [], toastBusy = false;
+function toast(icon, title, text, key) {
+  if (key && toastQ.some(t => t.key === key)) return;
+  if (key && toastBusy === key) return;
+  toastQ.push({ icon, title, text, key });
+  if (!toastBusy) nextToast();
+}
+function nextToast() {
+  const t = toastQ.shift(), el = $("toast");
+  if (!t) { toastBusy = false; el.classList.remove("show"); return; }
+  toastBusy = t.key || true;
+  el.innerHTML = `${t.icon}<div><b>${esc(t.title)}</b><span>${esc(t.text)}</span></div>`;
+  el.classList.add("show");
+  setTimeout(() => { el.classList.remove("show"); setTimeout(nextToast, 300); }, 3400);
+}
+
+function hint(id) {
+  const r = byId[id];
+  if (S.met.has(id) || S.hinted.has(id)) return;
+  S.hinted.add(id);
+  for (let y = Math.max(0, r.y - 3); y < Math.min(W.height, r.y + r.h + 3); y++)
+    for (let x = Math.max(0, r.x - 3); x < Math.min(W.width, r.x + r.w + 3); x++) S.seen[y * W.width + x] = 1;
+  S.fx.push({ kind: "reveal", r, t0: performance.now() });
+}
+
+function giveItem(id) {
+  if (S.items.has(id)) return;
+  S.items.add(id);
+  const it = itemById[id];
+  const where = W.regions.filter(r => r.requires === id).map(r => r.name).join(", ");
+  later(() => {
+    toast(ICON[it.kind], `New kit: ${it.name}`, it.kind === "bridge" ? `A bridge over the ${it.crosses} to ${where}.` : `Gets you across ${it.crosses}${where ? ` to ${where}` : ""}.`);
+    S.fx.push({ kind: "item", it, t0: performance.now() });
   });
-  (layer.grants || []).forEach(id => { if (!S.items.has(id)) { S.items.add(id); got.push(itemById[id]); } });
-  const msgs = [];
-  if (named.length) msgs.push("Something becomes clearer: " + named.join(", ") + ".");
-  got.forEach(it => msgs.push(`You got ${it.name}. ` + (it.kind === "bridge"
-    ? `It bridges the ${it.crosses} around ${W.regions.filter(x => x.requires === it.id).map(x => x.name).join(", ") || "somewhere"}.`
-    : `It gets you across ${it.crosses}.`)));
-  if (msgs.length) S.stir = msgs.join(" ");
+}
+
+function addXp(n) {
+  S.xp += n;
+  S.fx.push({ kind: "float", text: `+${n}`, x: S.x, y: S.y, t0: performance.now() });
+  while (S.xp >= need()) { S.xp -= need(); S.level++; const lv = S.level; later(() => toast(ICON.level, `Level ${lv}`, "You can see further now.")); look(); }
+}
+
+// Feedback that belongs on the map waits until the conversation box is gone.
+function later(f) { if (talk) S.later.push(f); else f(); }
+
+// ---------- conversations ----------
+function openTalk(r) {
+  keys.clear(); S.path = []; S.goal = null; S.talkTo = null;
+  talk = { r, pages: buildPages(r), i: -1 };
+  $("por").textContent = initials(r.character.name);
+  $("por").style.background = r.color;
+  $("who").innerHTML = `<b>${esc(r.character.name)}</b>${r.character.role ? esc(r.character.role) + " · " : ""}${esc(r.name)}`;
+  $("talk").hidden = false;
+  nextPage();
+}
+
+function buildPages(r) {
+  const pages = [], L = r.layers;
+  for (let i = S.heard[r.id] || 0; i < L.length; i++) {
+    const wait = L[i].after.filter(id => !S.met.has(id));
+    if (wait.length) { pages.push({ wait }); break; }
+    // Before their deepest line, they check you were listening.
+    const pool = i === L.length - 1 && i > 0 ? L.slice(0, i).filter(l => l.quiz).map(l => l.quiz) : [];
+    if (pool.length) { pages.push({ quiz: shuffle(pool)[0], layer: i }); break; }
+    pages.push({ layer: i });
+  }
+  if (!pages.length) pages.push({ text: "That's everything I know. Go and see the others." });
+  return pages;
+}
+
+function nextPage() {
+  if (talk.typing) return finishTyping();
+  const cur = talk.pages[talk.i];
+  if (cur && cur.quiz && !cur.answered) return;
+  const p = talk.pages[++talk.i];
+  $("opts").innerHTML = "";
+  if (!p) return closeTalk();
+  const r = talk.r;
+  if (p.layer !== undefined) {
+    const l = r.layers[p.layer];
+    S.heard[r.id] = p.layer + 1; S.met.add(r.id);
+    addXp(XP_LINE);
+    (l.reveals || []).forEach(hint);
+    (l.grants || []).forEach(giveItem);
+    type(l.text);
+  } else if (p.wait) {
+    p.wait.forEach(hint);
+    type(`I'll tell you more once you've talked to ${p.wait.map(id => who(byId[id])).join(" and ")}.`);
+  } else if (p.quiz) {
+    type(`One thing first. ${p.quiz.q}`);
+    p.order = shuffle(p.quiz.options.map((_, j) => j));
+    $("opts").innerHTML = p.order.map((j, n) => `<button data-j="${j}">${n + 1}. ${esc(p.quiz.options[j])}</button>`).join("");
+  } else type(p.text);
+  $("hint").textContent = p.quiz ? `Pick an answer (1-${p.quiz.options.length})` : talk.i < talk.pages.length - 1 ? "Space or click to continue" : "Space or click to finish";
   renderPanel();
-  checkLevel();
-}
-
-// Full XP bar: up to 3 questions on layers already unlocked, preferring ones not asked before. 2 of 3 right levels you up.
-function checkLevel() {
-  if (S.quiz || S.xp < need()) return;
-  const done = [];
-  W.regions.forEach(r => r.layers.slice(0, S.unlocked[r.id] || 0).forEach((l, i) => l.quiz && done.push(r.id + ":" + i)));
-  const fresh = done.filter(k => !S.asked.has(k));
-  const picked = shuffle(fresh.length ? fresh : done).slice(0, 3);
-  picked.forEach(k => S.asked.add(k));
-  const up = () => { S.xp -= need(); S.level++; S.stir = `Level ${S.level}. You can see further now.`; };
-  if (!picked.length) { up(); renderPanel(); return checkLevel(); }
-  ask(`Level ${S.level + 1} check`, picked.map(quizAt), right => {
-    if (right >= Math.ceil(picked.length * 2 / 3)) up();
-    else { S.xp = Math.floor(need() * 0.7); S.stir = "Not yet. Explore a bit more and you'll get another go."; }
-  });
-}
-
-function ask(title, qs, done) {
-  S.quiz = { title, qs, i: 0, right: 0, done };
-  keys.clear(); S.path = []; S.goal = null;
-  showQ();
-}
-
-function showQ() {
-  const z = S.quiz, q = z.qs[z.i];
-  z.answered = false;
-  z.order = shuffle(q.options.map((_, j) => j)); // shuffled so the right answer isn't always where the LLM put it
-  $("quiz").innerHTML = `<div class="card" tabindex="-1" style="outline:none"><div class="note">${esc(z.title)} · question ${z.i + 1} of ${z.qs.length}</div>
-    <h2>${esc(q.q)}</h2>${z.order.map((j, n) => `<button data-j="${j}">${n + 1}. ${esc(q.options[j])}</button>`).join("")}</div>`;
-  $("quiz").hidden = false;
-  $("quiz").querySelector(".card").focus();
 }
 
 function answer(j) {
-  const z = S.quiz, q = z.qs[z.i];
-  if (z.answered || j === undefined) return;
-  z.answered = true;
-  if (j === q.answer) z.right++;
-  $("quiz").querySelectorAll("[data-j]").forEach(b => {
-    const n = +b.dataset.j;
-    b.disabled = true;
-    if (n === q.answer) b.classList.add("right"); else if (n === j) b.classList.add("wrong");
+  const p = talk.pages[talk.i];
+  if (!p.quiz || p.answered || j === undefined) return;
+  finishTyping();
+  p.answered = true;
+  const right = j === p.quiz.answer;
+  $("opts").querySelectorAll("button").forEach(b => {
+    const n = +b.dataset.j; b.disabled = true;
+    if (n === p.quiz.answer) b.classList.add("right"); else if (n === j) b.classList.add("wrong");
   });
-  $("quiz").querySelector(".card").insertAdjacentHTML("beforeend", `<button class="go">${j === q.answer ? "Right." : "Not quite."} Continue</button>`);
-  $("quiz").querySelector(".go").focus();
+  if (right) { addXp(XP_GATE); talk.pages.splice(talk.i + 1, 0, { layer: p.layer }); }
+  else talk.pages.splice(talk.i + 1, 0, { text: "Not quite. Think about what I told you, and come back." });
+  $("hint").textContent = (right ? "Right. " : "") + "Space or click to continue";
 }
 
-function next() {
-  const z = S.quiz;
-  if (++z.i < z.qs.length) return showQ();
-  $("quiz").hidden = true;
-  S.quiz = null;
-  z.done(z.right);
+function type(s) {
+  clearInterval(talk.timer);
+  talk.full = s;
+  if (REDUCED) { $("line").textContent = s; talk.typing = false; return; }
+  let n = 0; talk.typing = true;
+  talk.timer = setInterval(() => { n += 2; $("line").textContent = s.slice(0, n); if (n >= s.length) finishTyping(); }, 16);
+}
+function finishTyping() { if (!talk) return; clearInterval(talk.timer); talk.typing = false; $("line").textContent = talk.full; }
+
+function closeTalk() {
+  S.snooze = talk.r.id;
+  clearInterval(talk.timer);
+  talk = null;
+  $("talk").hidden = true;
+  S.later.splice(0).forEach(f => f());
   renderPanel();
-  checkLevel();
+  if (W.regions.every(r => talkState(r) === "done") && !S.finale) {
+    S.finale = performance.now();
+    setTimeout(() => {
+      const mins = Math.max(1, Math.round((performance.now() - S.t0) / 60000));
+      $("outroStats").textContent = `You met ${S.met.size} people and learned ${heardLines()} things in about ${mins} minute${mins > 1 ? "s" : ""}. You reached level ${S.level}.`;
+      toastQ = []; $("toast").classList.remove("show");
+      $("outro").hidden = false; $("againBtn").focus();
+    }, 2600);
+  }
 }
 
+// ---------- goal ----------
+function updateGoal() {
+  const open = W.regions.filter(r => known(r) && talkState(r) === "new");
+  let best = null, bestLen = Infinity;
+  open.forEach(r => { const p = pathTo(r.cx, r.cy); if (p.reached && p.path.length < bestLen) { best = r; bestLen = p.path.length; } });
+  if (best) return S.objective = { text: `Talk to ${best.character.name} at ${best.name}.`, target: [best.cx, best.cy] };
+  if (W.regions.every(r => talkState(r) === "done")) return S.objective = { text: "You've heard everything. The map is yours.", target: null };
+  const blocked = open.find(r => r.requires && !S.items.has(r.requires));
+  if (blocked) return S.objective = { text: `${blocked.name} is across the ${itemById[blocked.requires].crosses}. Explore to find someone who can get you there.`, target: null };
+  return S.objective = { text: "Explore the dark. There are more people out there.", target: null };
+}
+
+// ---------- loop ----------
 function tick(dt) {
-  if (S.quiz) return;
+  if (!S.started || talk || S.finale) return;
   S.moveAcc += dt;
   let dx = 0, dy = 0;
   if (keys.has("ArrowLeft") || keys.has("a")) dx = -1;
@@ -525,58 +665,48 @@ function tick(dt) {
   if (keys.has("ArrowUp") || keys.has("w")) dy = -1;
   if (keys.has("ArrowDown") || keys.has("s")) dy = 1;
   if (dx || dy) {
-    S.path = []; S.goal = null;
+    S.path = []; S.goal = null; S.talkTo = null;
     if (S.moveAcc > 0.09) { S.moveAcc = 0; step(dx, dy); }
-  } else if (S.path.length && S.moveAcc > 0.07) {
+  } else if (S.path.length && S.moveAcc > 0.06) {
     S.moveAcc = 0;
     const i = S.path[0], nx = i % W.width, ny = (i / W.width) | 0;
     if (canStep(S.x, S.y, nx - S.x, ny - S.y)) { S.path.shift(); go(nx, ny); }
     else S.path = pathTo(S.goal[0], S.goal[1]).path;
     if (!S.path.length) S.goal = null;
   }
-
-  const r = regionHere(), was = S.in;
-  S.in = r ? r.id : sector(S.x, S.y);
-  if (was !== S.in) renderPanel();
-  if (!r) return;
-  if (!S.unlocked[r.id]) unlock(r);
-  if (S.quiz) return;
-  S.time[r.id] = (S.time[r.id] || 0) + dt;
-  const k = S.unlocked[r.id];
-  if (k < r.layers.length && S.time[r.id] >= threshold(k)) {
-    // The last layer of a place is gated by one question about its earlier layers.
-    const pool = k > 0 && k === r.layers.length - 1 ? r.layers.slice(0, k).filter(l => l.quiz).map(l => l.quiz) : [];
-    if (!pool.length) unlock(r);
-    else ask(`To go deeper into ${r.name}`, shuffle(pool).slice(0, 1), right => {
-      if (right) { S.xp += XP_GATE; unlock(r); }
-      else { S.time[r.id] = threshold(k - 1); S.stir = "Not quite. Stay a while longer and try again."; }
-    });
-  }
-  const bar = document.querySelector("#here .bar i");
-  if (bar) {
-    const k2 = S.unlocked[r.id];
-    const pct = k2 >= r.layers.length ? 100 : 100 * (S.time[r.id] - threshold(k2 - 1)) / (threshold(k2) - threshold(k2 - 1));
-    bar.style.width = Math.max(0, Math.min(100, pct)) + "%";
-  }
-}
-
-function regionSeen(r) {
-  if (peek) return true;
-  for (let y = Math.max(0, r.y - MOAT); y < Math.min(W.height, r.y + r.h + MOAT); y++)
-    for (let x = Math.max(0, r.x - MOAT); x < Math.min(W.width, r.x + r.w + MOAT); x++) if (S.seen[y * W.width + x]) return true;
-  return false;
+  const r = W.regions.find(near);
+  if (S.snooze && (!r || r.id !== S.snooze)) S.snooze = null;
+  if (r && r.id !== S.snooze && (S.talkTo === r.id || talkState(r) === "new")) return openTalk(r);
+  const sec = regionAt[S.y * W.width + S.x] >= 0 ? "r" + regionAt[S.y * W.width + S.x] : sector(S.x, S.y);
+  if (sec !== S.sec) { S.sec = sec; renderPanel(); }
 }
 
 function label(text, x, y, color) {
   cx.font = "600 13px 'Chakra Petch', ui-sans-serif, system-ui, sans-serif";
   const w = cx.measureText(text).width + 10;
-  cx.fillStyle = "rgba(5,7,9,.78)"; cx.fillRect(x, y - 17, w, 17);
+  cx.fillStyle = "rgba(5,7,9,.8)"; cx.fillRect(x, y - 17, w, 17);
   cx.fillStyle = color; cx.fillRect(x, y - 17, 2, 17);
   cx.fillText(text, x + 6, y - 4);
 }
 
+function person(r, t) {
+  const px = r.cx * T + T / 2, py = r.cy * T + T / 2 + (REDUCED ? 0 : Math.sin(t / 500 + r.cx) * 1.2);
+  cx.fillStyle = "rgba(0,0,0,.45)"; cx.beginPath(); cx.ellipse(px, r.cy * T + T - 1, 8, 3, 0, 0, Math.PI * 2); cx.fill();
+  cx.fillStyle = r.color; cx.strokeStyle = "#0b0e12"; cx.lineWidth = 2;
+  cx.beginPath(); cx.moveTo(px - 8, py + 9); cx.quadraticCurveTo(px - 8, py - 2, px, py - 2); cx.quadraticCurveTo(px + 8, py - 2, px + 8, py + 9); cx.closePath(); cx.fill(); cx.stroke();
+  cx.fillStyle = "#e9dcc6"; cx.beginPath(); cx.arc(px, py - 8, 5.5, 0, Math.PI * 2); cx.fill(); cx.stroke();
+}
+
+function bubble(r, st, t) {
+  const px = r.cx * T + T / 2, py = r.cy * T - 14 - (REDUCED ? 0 : Math.abs(Math.sin(t / 300)) * 3);
+  cx.fillStyle = st === "new" ? accent : "#3a424c"; cx.strokeStyle = "#0b0e12"; cx.lineWidth = 2;
+  cx.beginPath(); cx.arc(px, py, 8, 0, Math.PI * 2); cx.fill(); cx.stroke();
+  cx.fillStyle = st === "new" ? "#0b0e12" : "#cfd6de"; cx.font = "700 12px 'Chakra Petch', sans-serif"; cx.textAlign = "center";
+  cx.fillText(st === "new" ? "!" : "…", px, py + 4); cx.textAlign = "start";
+}
+
 function draw(t) {
-  const R = sight(), Wd = W.width;
+  const R = sight(), Wd = W.width, now = performance.now();
   cx.globalAlpha = 1; cx.setLineDash([]); cx.imageSmoothingEnabled = false;
   cx.drawImage(terC, 0, 0);
 
@@ -588,79 +718,122 @@ function draw(t) {
     cx.fillRect(px, py + 3, T, 2); cx.fillRect(px, py + T - 5, T, 2);
   });
 
+  // New kit: flash the ground it opens up.
+  S.fx.filter(f => f.kind === "item").forEach(f => {
+    const k = (now - f.t0) / 4000;
+    if (k > 1) return;
+    cx.globalAlpha = 0.5 * (1 - k) * (0.6 + 0.4 * Math.sin(now / 120));
+    cx.fillStyle = accent;
+    const b = BARRIER[f.it.crosses].id;
+    for (let i = 0; i < ter.length; i++) if (ter[i] === b && (f.it.kind !== "bridge" || bridgeAt.get(i) === f.it.id)) cx.fillRect((i % Wd) * T, ((i / Wd) | 0) * T, T, T);
+    cx.globalAlpha = 1;
+  });
+
+  W.regions.forEach(r => person(r, t));
+
   if (!peek) { // fog: one pixel per tile, scaled up with smoothing for soft edges
+    const lift = S.finale ? Math.min(1, (now - S.finale) / 2200) : 0;
     const d8 = fogImg.data;
     for (let i = 0, N = Wd * W.height; i < N; i++) {
       let a = 255;
       if (S.seen[i]) {
         const d = Math.hypot(i % Wd - S.x, ((i / Wd) | 0) - S.y);
-        a = d <= R - 1.5 ? 0 : d <= R + 0.5 ? (d - (R - 1.5)) / 2 * 165 : 165;
+        a = d <= R - 1.5 ? 0 : d <= R + 0.5 ? (d - (R - 1.5)) / 2 * 160 : 160;
       }
-      d8[i * 4] = 4; d8[i * 4 + 1] = 6; d8[i * 4 + 2] = 9; d8[i * 4 + 3] = a;
+      d8[i * 4] = 4; d8[i * 4 + 1] = 6; d8[i * 4 + 2] = 9; d8[i * 4 + 3] = a * (1 - lift);
     }
     fx.putImageData(fogImg, 0, 0);
     cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
     cx.drawImage(fogC, 0, 0, cv.width, cv.height);
   }
 
+  S.fx.filter(f => f.kind === "reveal").forEach(f => { // a place you've just heard about lights up
+    const k = (now - f.t0) / 2500;
+    if (k > 1) return;
+    const r = f.r, grow = k * 30;
+    cx.globalAlpha = 1 - k; cx.strokeStyle = r.color; cx.lineWidth = 3;
+    cx.strokeRect(r.x * T - grow, r.y * T - grow, r.w * T + grow * 2, r.h * T + grow * 2);
+    cx.globalAlpha = 1;
+  });
+
   W.regions.forEach((r, i) => {
-    const entered = !!S.unlocked[r.id], hinted = S.hinted.has(r.id), seen = regionSeen(r);
-    if (hinted && !entered) {
-      cx.globalAlpha = 0.5 + 0.35 * Math.sin(t / 400 + i);
+    const met = S.met.has(r.id), hinted = S.hinted.has(r.id), seen = regionSeen(r);
+    if (hinted && !met) {
+      cx.globalAlpha = 0.55 + 0.35 * Math.sin(t / 400 + i);
       cx.strokeStyle = r.color; cx.lineWidth = 2; cx.setLineDash([6, 5]);
       cx.strokeRect(r.x * T + 1, r.y * T + 1, r.w * T - 2, r.h * T - 2);
       cx.setLineDash([]); cx.globalAlpha = 1;
     }
-    if (entered || hinted || seen) label(entered || hinted || peek ? r.name : "?", r.x * T, r.y * T - 3, r.color);
+    if (met || hinted || seen) label(r.name, r.x * T, r.y * T - 3, r.color);
+    if ((seen || hinted) && !S.finale && !(talk && talk.r === r)) { const st = talkState(r); if (st !== "done") bubble(r, st, t); }
   });
 
+  // goal marker and a pointer from the unit
+  const g = S.objective && S.objective.target;
+  const px = S.x * T + T / 2, py = S.y * T + T / 2;
+  if (g && !talk) {
+    const gx = g[0] * T + T / 2, gy = g[1] * T + T / 2, s = 15 + Math.sin(t / 200) * 3;
+    cx.strokeStyle = accent; cx.lineWidth = 2; cx.globalAlpha = 0.9;
+    cx.beginPath(); cx.arc(gx, gy, s, 0, Math.PI * 2); cx.stroke();
+    const dx = gx - px, dy = gy - py, d = Math.hypot(dx, dy);
+    if (d > 60) {
+      const ux = dx / d, uy = dy / d, ax = px + ux * 26, ay = py + uy * 26;
+      cx.fillStyle = accent; cx.beginPath();
+      cx.moveTo(ax + ux * 8, ay + uy * 8); cx.lineTo(ax - uy * 6 - ux * 4, ay + ux * 6 - uy * 4); cx.lineTo(ax + uy * 6 - ux * 4, ay - ux * 6 - uy * 4); cx.closePath(); cx.fill();
+    }
+    cx.globalAlpha = 1;
+  }
   if (S.goal) {
-    const gx = S.goal[0] * T + T / 2, gy = S.goal[1] * T + T / 2, s = 5 + Math.sin(t / 150) * 1.5;
-    cx.strokeStyle = accent; cx.lineWidth = 2;
+    const gx = S.goal[0] * T + T / 2, gy = S.goal[1] * T + T / 2, s = 5;
+    cx.strokeStyle = "#fff"; cx.lineWidth = 1.5;
     cx.beginPath(); cx.moveTo(gx, gy - s); cx.lineTo(gx + s, gy); cx.lineTo(gx, gy + s); cx.lineTo(gx - s, gy); cx.closePath(); cx.stroke();
   }
 
-  const px = S.x * T + T / 2, py = S.y * T + T / 2, onBarrier = ter[S.y * Wd + S.x] >= 4 && !bridgeAt.has(S.y * Wd + S.x);
-  cx.fillStyle = "rgba(0,0,0,.45)"; cx.beginPath(); cx.ellipse(px, py + 6, 7, 3, 0, 0, Math.PI * 2); cx.fill();
-  if (onBarrier) { // riding a vehicle or using a tool
-    cx.fillStyle = "#3a2a18"; cx.beginPath(); cx.moveTo(px - 9, py); cx.lineTo(px + 9, py); cx.lineTo(px + 6, py + 6); cx.lineTo(px - 6, py + 6); cx.closePath(); cx.fill();
-  }
-  cx.fillStyle = accent; cx.strokeStyle = "#0b0e12"; cx.lineWidth = 2;
-  cx.beginPath(); cx.moveTo(px, py - 8); cx.lineTo(px + 6, py); cx.lineTo(px, py + 5); cx.lineTo(px - 6, py); cx.closePath(); cx.fill(); cx.stroke();
+  const onBarrier = ter[S.y * Wd + S.x] >= 4 && !bridgeAt.has(S.y * Wd + S.x);
+  cx.fillStyle = "rgba(0,0,0,.45)"; cx.beginPath(); cx.ellipse(px, py + 7, 7, 3, 0, 0, Math.PI * 2); cx.fill();
+  if (onBarrier) { cx.fillStyle = "#3a2a18"; cx.beginPath(); cx.moveTo(px - 9, py + 1); cx.lineTo(px + 9, py + 1); cx.lineTo(px + 6, py + 7); cx.lineTo(px - 6, py + 7); cx.closePath(); cx.fill(); }
+  cx.fillStyle = "#fff"; cx.strokeStyle = "#0b0e12"; cx.lineWidth = 2;
+  cx.beginPath(); cx.moveTo(px, py - 9); cx.lineTo(px + 7, py); cx.lineTo(px, py + 6); cx.lineTo(px - 7, py); cx.closePath(); cx.fill(); cx.stroke();
+  cx.fillStyle = accent; cx.beginPath(); cx.moveTo(px, py - 5); cx.lineTo(px + 3.5, py); cx.lineTo(px, py + 3); cx.lineTo(px - 3.5, py); cx.closePath(); cx.fill();
+
+  S.fx.filter(f => f.kind === "float").forEach(f => {
+    const k = (now - f.t0) / 1200;
+    if (k > 1) return;
+    cx.globalAlpha = 1 - k; cx.fillStyle = accent; cx.font = "700 14px 'Chakra Petch', sans-serif";
+    cx.fillText(f.text, f.x * T + 10, f.y * T - 6 - k * 24);
+    cx.globalAlpha = 1;
+  });
+  S.fx = S.fx.filter(f => now - f.t0 < 4000);
 }
 
+// ---------- panel ----------
 function renderPanel() {
-  const r = regionHere();
+  updateGoal();
+  $("goal").textContent = S.objective.text;
   $("lvl").innerHTML = `<b>Level ${S.level}</b><div class="bar"><i style="width:${Math.min(100, 100 * S.xp / need())}%"></i></div>${S.xp} / ${need()} XP`;
-  const stir = S.stir ? `<div class="stir">${esc(S.stir)}</div>` : "";
-  $("here").innerHTML = r
-    ? `<h2 style="color:${esc(r.color)}">${esc(r.name)}</h2>
-       <div class="bar" style="color:${esc(r.color)}"><i></i></div>
-       <div class="note">${S.unlocked[r.id] >= r.layers.length ? "You know everything this place has to say." : "Stay here to learn more."}</div>${stir}`
-    : `<h2 style="color:var(--dim)">In the dark · ${sector(S.x, S.y)}</h2><div class="note">Walk somewhere.</div>${stir}`;
+  $("stats").textContent = `${S.met.size} of ${W.regions.length} people met · ${heardLines()} of ${totalLines()} things learned · ${regionAt[S.y * W.width + S.x] >= 0 ? W.regions[regionAt[S.y * W.width + S.x]].name : "sector " + sector(S.x, S.y)}`;
 
   const needed = W.items.filter(it => !S.items.has(it.id) && W.regions.some(x => x.requires === it.id && (S.hinted.has(x.id) || regionSeen(x))));
   const card = (it, missing) => {
     const where = W.regions.filter(x => x.requires === it.id).map(x => x.name).join(", ");
-    return `<div class="item${missing ? " missing" : ""}">${ICON[it.kind]}<div><b>${esc(it.name)}</b>
-      <span>${missing ? `Needed for ${esc(where)}. Not found yet.` : `${it.kind[0].toUpperCase() + it.kind.slice(1)} · crosses ${esc(it.crosses)}${it.text ? " · " + esc(it.text) : ""}`}</span></div></div>`;
+    return `<div class="item${missing ? " missing" : ""}">${ICON[it.kind]}<div><b>${missing ? "Something to cross " + esc(it.crosses) : esc(it.name)}</b>
+      <span>${missing ? `To reach ${esc(where)}. Someone you haven't met yet has it.` : `${it.kind[0].toUpperCase() + it.kind.slice(1)} · crosses ${esc(it.crosses)}${it.text ? " · " + esc(it.text) : ""}`}</span></div></div>`;
   };
   $("kit").innerHTML = W.items.filter(it => S.items.has(it.id)).map(it => card(it, false)).join("") + needed.map(it => card(it, true)).join("")
-    || `<div class="note">Nothing yet. Some places can only be reached with the right kit.</div>`;
+    || `<div class="note">Nothing yet. People will give you what you need to reach new places.</div>`;
 
-  const known = W.regions.filter(x => S.unlocked[x.id] || S.hinted.has(x.id));
-  $("journal").innerHTML = known.map(x => {
-    const n = S.unlocked[x.id] || 0;
-    const ps = x.layers.slice(0, n).map((l, i) => `<p class="${S.fresh === x.id + ":" + i ? "new" : ""}">${esc(l.text)}${(l.grants || []).map(g => ` <span class="got">+ ${esc(itemById[g].name)}</span>`).join("")}</p>`).join("");
-    const left = x.layers.length - n;
-    const req = x.requires && itemById[x.requires];
-    const note = !n ? (req && !S.items.has(req.id) ? `You haven't been here yet. To get there you need ${esc(req.name)}.` : "You haven't been here yet, but you know it matters.")
-      : left ? `${left} more to learn here.` : "";
-    return `<div class="region"><h3><span class="dot" style="background:${esc(x.color)}"></span>${esc(x.name)}</h3>${ps}${note ? `<div class="note">${note}</div>` : ""}</div>`;
-  }).join("") + `<div class="note" style="margin-top:8px">${totalUnlocked()} of ${W.regions.reduce((a, x) => a + x.layers.length, 0)} things understood · ${known.length} of ${W.regions.length} places known</div>`;
-  S.fresh = null;
+  const list = W.regions.filter(x => S.met.has(x.id) || S.hinted.has(x.id));
+  $("journal").innerHTML = list.map(x => {
+    const n = S.heard[x.id] || 0, st = talkState(x);
+    const ps = x.layers.slice(0, n).map(l => `<p>${esc(l.text)}${(l.grants || []).map(g => ` <span class="got">+ ${esc(itemById[g].name)}</span>`).join("")}</p>`).join("");
+    const waitFor = st === "wait" ? x.layers[n].after.filter(id => !S.met.has(id)).map(id => esc(who(byId[id]))).join(" and ") : "";
+    const note = !n ? `Not met yet.${x.requires && !S.items.has(x.requires) ? ` You need a way across the ${esc(itemById[x.requires].crosses)}.` : ""}`
+      : st === "wait" ? `Has more to say once you've met ${waitFor}.` : st === "new" ? "Has more to tell you." : "";
+    return `<div class="region"><h3><span class="dot" style="background:${esc(x.color)}"></span>${esc(x.character.name)} <span class="where">${esc(x.name)}</span></h3>${ps}${note ? `<div class="note">${note}</div>` : ""}</div>`;
+  }).join("") || `<div class="note">Who you've met and what they told you.</div>`;
 }
 
+// ---------- input ----------
 let last = 0;
 function frame(t) {
   const dt = Math.min(0.1, (t - last) / 1000 || 0); last = t;
@@ -668,14 +841,24 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 
-$("quiz").addEventListener("click", e => {
-  const b = e.target.closest("button");
-  if (!b || !S.quiz) return;
-  b.classList.contains("go") ? next() : answer(+b.dataset.j);
+function begin() { $("intro").hidden = true; S.started = true; S.t0 = performance.now(); cv.focus(); }
+$("startBtn").onclick = begin;
+$("againBtn").onclick = () => start(JSON.parse(raw));
+
+$("talk").addEventListener("click", e => {
+  const b = e.target.closest("#opts button");
+  if (b) return answer(+b.dataset.j);
+  nextPage();
 });
 
 addEventListener("keydown", e => {
-  if (S.quiz) { if (/^[1-9]$/.test(e.key)) answer(S.quiz.order[+e.key - 1]); return; }
+  if (!$("intro").hidden) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); begin(); } return; }
+  if (talk) {
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); nextPage(); }
+    else if (/^[1-9]$/.test(e.key)) { const p = talk.pages[talk.i]; if (p && p.order) answer(p.order[+e.key - 1]); }
+    return;
+  }
+  if (e.key === " " && S.started) { const r = W.regions.find(near); if (r) { e.preventDefault(); openTalk(r); } return; }
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w", "a", "s", "d"].includes(k)) {
     e.preventDefault();
@@ -686,11 +869,17 @@ addEventListener("keydown", e => {
 addEventListener("keyup", e => keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
 addEventListener("blur", () => keys.clear());
 cv.addEventListener("click", e => {
+  if (!S.started || talk) return;
   const b = cv.getBoundingClientRect(), scale = cv.width / b.width;
-  const tx = Math.floor((e.clientX - b.left) * scale / T), ty = Math.floor((e.clientY - b.top) * scale / T);
+  let tx = Math.floor((e.clientX - b.left) * scale / T), ty = Math.floor((e.clientY - b.top) * scale / T);
+  const r = W.regions.find(x => Math.max(Math.abs(x.cx - tx), Math.abs(x.cy - ty)) <= 1 && (regionSeen(x) || S.hinted.has(x.id)));
+  S.talkTo = r ? r.id : null;
+  if (r) { tx = r.cx; ty = r.cy; S.snooze = null; }
   const p = pathTo(tx, ty);
   S.path = p.path; S.goal = p.path.length ? [tx, ty] : null;
-  if (!p.reached) { S.stir = "That's as close as you can get for now."; renderPanel(); }
+  if (r && !p.reached && r.requires && !S.items.has(r.requires))
+    toast(ICON[itemById[r.requires].kind], `${r.name} is out of reach`, `It's across the ${itemById[r.requires].crosses}. Someone has what you need to get there.`, "bump");
+  else if (!p.reached && !p.path.length) bump(tx, ty);
 });
 
 function showErr(e) { $("err").textContent = "Couldn't load map: " + e.message; }
