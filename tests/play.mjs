@@ -332,7 +332,7 @@ async function testRealInput() {
   await until("!S.path.length", 5000, "the click walk to finish").catch(e => t.fails.push(e.message));
   t.check((await ev("[S.x, S.y]")).join() === spotless.join(), `a click on tile ${spotless} walked to ${await ev("[S.x, S.y]")}`);
 
-  await click(...await centreOf("work")); // then Space, which is the talk key, must not press the button again
+  await ev("document.getElementById('menu').open = true"); await click(...await centreOf("work")); // then Space, which is the talk key, must not press the button again
   const week = await ev("S.day");
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: " ", code: "Space", windowsVirtualKeyCode: 32, text: " " }); await send("Input.dispatchKeyEvent", { type: "keyUp", key: " ", code: "Space", windowsVirtualKeyCode: 32 });
   await sleep(200);
@@ -546,7 +546,7 @@ async function testSmall() {
     await click(...await tileToClient(at[0] - 2, at[1] + 1));
     t.check((await ev("S.goal || [S.x, S.y]")).join() === [at[0] - 2, at[1] + 1].join(), `a click on tile ${[at[0] - 2, at[1] + 1]} set the goal to ${await ev("S.goal")}`);
     await until("!S.path.length", 5000).catch(() => {});
-    await click(...await centreOf("work"));
+    await ev("document.getElementById('menu').open = true"); await click(...await centreOf("work"));
     await until("document.getElementById('toast').classList.contains('show')", 3000, "the week-of-work toast").catch(e => t.fails.push(e.message));
     await sleep(400);
     t.check(await apart("mini", "toast"), "a toast overlaps the minimap");
