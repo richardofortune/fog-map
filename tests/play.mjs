@@ -445,6 +445,37 @@ async function testDark() {
 }
 
 // A map written before districts, landmarks, lookouts and finds existed still loads and can be finished.
+// The Notebook is its own screen: it stops the clock, shows everyone you know about and the links you've made, and closes with Esc.
+async function testNotebook() {
+  const t = result();
+  await load(); await ev("begin()");
+  await inPage(play, { stopDay: 50 });
+  await until("!talk && !S.aha.length", 5000).catch(() => {});
+  t.check(await ev("!document.getElementById('bookNew').hidden && /^\\+\\d+$/.test(document.getElementById('bookNew').textContent)"), "the Notebook button does not count what's new");
+  await key("n");
+  await until("!document.getElementById('book').hidden", 2000, "N to open the Notebook").catch(e => t.fails.push(e.message));
+  const s = await inPage(() => ({ nodes: webNodes.length, known: W.regions.filter(r => S.met.has(r.id) || S.hinted.has(r.id)).length, links: S.linked.size, note: document.getElementById("webNote").textContent,
+    badge: document.getElementById("bookNew").hidden, ink: (c => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] > 150 && d[i + 2] < 140) n++; return n; })(document.getElementById("web")) }));
+  t.check(s.nodes === s.known && s.nodes >= 4, `the Notebook shows ${s.nodes} people of the ${s.known} you know about`);
+  t.check(s.links >= 1 && s.ink > 40, `${s.links} links made, ${s.ink} link-coloured pixels drawn`);
+  t.check(s.badge, "the count on the Notebook button stays after opening it");
+  const day = await ev("S.day"), at = await ev("[S.x, S.y].join()");
+  await key("ArrowLeft", "down"); await sleep(400); await key("ArrowLeft", "up");
+  await ev("advanceDays(0)");
+  t.check(await ev("S.day") === day && await ev("[S.x, S.y].join()") === at, "the player moved while the Notebook was open");
+  // click the first person with a link: their links are named in words
+  const who = await ev("[...S.linked.keys()][0].split('|')[0]");
+  await click(...await inPage(id => { const n = webNodes.find(n => n.id === id), b = document.getElementById("web").getBoundingClientRect(); return [b.left + n.x, b.top + n.y]; }, who));
+  await sleep(200);
+  const picked = await inPage(() => ({ sel: webSel, note: document.getElementById("webNote").textContent, row: !!document.querySelector("#journal .region.sel") }));
+  t.check(picked.sel === who && / and /.test(picked.note) && picked.row, `clicking ${who} selected ${picked.sel}: "${picked.note.slice(0, 80)}"`);
+  await shot("notebook-screen");
+  await key("Escape");
+  t.check(await ev("document.getElementById('book').hidden"), "Esc did not close the Notebook");
+  await sleep(600); await shot("hud");
+  return t.done(await numbers());
+}
+
 async function testOldMap() {
   const t = result();
   await load();
@@ -525,12 +556,12 @@ async function testSmall() {
     t.check(await inPage(() => { const p = document.getElementById("talk").getBoundingClientRect(), q = document.querySelector(".board").getBoundingClientRect(); return p.left >= q.left && p.right <= q.right && p.bottom <= q.bottom; }), "the conversation box runs off the board");
     for (let i = 0; i < 40 && await ev("!!talk"); i++) await ev("finishTyping(), (p => p && p.quiz && !p.answered ? answer(p.quiz.answer) : nextPage())(talk.pages[talk.i])");
     // Peek pulls back to the whole world, where a tile is only a few pixels. The game must keep drawing.
-    await ev("document.getElementById('peek').scrollIntoView({ block: 'center' })"); // the tools sit below the fold on a phone
+    await ev("document.getElementById('menu').open = true"); // the tools sit below the fold on a phone
     await click(...await centreOf("peek"));
     await until("cam.out && Math.abs(cam.ts - Math.min(vw / W.width, vh / W.height)) < 0.01", 5000, "Peek to show the whole world").catch(e => t.fails.push(e.message));
     await sleep(1500); // long enough for anything that pulses to go through its whole cycle
     t.check(await running(), "the game stopped drawing with Peek on");
-    if (opt.shots) { await ev("scrollTo(0, 0)"); await shot("small-peek"); await ev("document.getElementById('peek').scrollIntoView({ block: 'center' })"); }
+    if (opt.shots) { await ev("scrollTo(0, 0)"); await shot("small-peek"); await ev("document.getElementById('menu').open = true"); }
     const tiny = await ev("cam.ts");
     await click(...await centreOf("peek"));
     await until(`!cam.out && cam.ts === ${home}`, 5000, "Peek to switch off").catch(e => t.fails.push(e.message));
@@ -822,7 +853,7 @@ async function testStale() {
 }
 
 const TESTS = [["sight lines and hills", testSight], ["stale places and news", testStale], ["unclear lines", testUnclear], ["careful player", testCareful], ["sloppy player", testSloppy], ["view and minimap", testView], ["real input", testRealInput], ["certain and wrong", testCertainWrong], ["lookouts and finds", testDark],
-  ["lookout goal", testLookoutGoal], ["small screen", testSmall], ["restart", testRestart], ...(MAP ? [] : [["old map", testOldMap]])];
+  ["lookout goal", testLookoutGoal], ["small screen", testSmall], ["restart", testRestart], ["notebook", testNotebook], ...(MAP ? [] : [["old map", testOldMap]])];
 
 // ---------- run ----------
 const out = { file: HTML, map: pos[1] || "sample", ok: true, tests: {} };

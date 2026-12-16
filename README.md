@@ -22,7 +22,7 @@ Open `index.html` in a browser, or play it at <https://richardofortune.github.io
 - Walk up to a lookout tower and press Space, or click it, to climb it.
 - The Goal box and the ring on the map tell you where to go next.
 - The minimap in the corner shows the whole world. Black is ground you haven't seen. Click a spot you've seen or been told about to walk there.
-- The Notebook keeps everything you've been told, including the lines you couldn't follow.
+- The Notebook keeps everything you've been told, including the lines you couldn't follow. It is its own screen: press N or the Notebook button, and Esc to go back. The game stops while it's open. On the left it shows the people you know about, placed where they are on the map, with a line between each pair you've connected. Click a person to read what connects them.
 - "Get on with the job" skips a week. Use it when you're waiting for access or for something to make sense.
 - Peek shows the whole map. It's there for checking your own content.
 - Load your own map with the "Load map JSON" button, or drag a `.json` file onto the page. If you host the files, `index.html?src=path/to/map.json` loads a map from a URL.
@@ -31,7 +31,7 @@ Open `index.html` in a browser, or play it at <https://richardofortune.github.io
 
 ### Days
 
-- Each line someone tells you takes 3 days. Every 24 tiles you walk takes a day. The first climb of a lookout takes a day. The day counter is at the top right of the board.
+- Each line someone tells you takes 3 days. Every 24 tiles you walk takes a day. The first climb of a lookout takes a day. The day counter is at the top right of the map.
 - On Day 30 and Day 60 your manager checks in. The map shows what you've seen against the whole map, and the links you've found between places. They say how many things you've been told that don't make sense yet, and ask two questions about the ones that do.
 - On Day 90 the new starter asks their question, the fog lifts off the whole map, and the links you didn't find show as dotted lines.
 
@@ -57,7 +57,7 @@ Open `index.html` in a browser, or play it at <https://richardofortune.github.io
 ### Kit and access
 
 - Some places are cut off by water, mountains or thicket. Someone has to hand you the kit that crosses it.
-- Kit with a `delay` shows as "Requested" in the Kit and access panel and arrives that many days later. When it arrives, the terrain it opens up flashes on the map.
+- Kit with a `delay` shows as "Requested" under Kit and access in the Notebook and arrives that many days later. When it arrives, the terrain it opens up flashes on the map.
 - A `tool` or `vehicle` crosses its terrain anywhere. A `bridge` only spans the moat of the place it leads to.
 
 ### Places change

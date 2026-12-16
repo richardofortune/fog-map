@@ -13,36 +13,41 @@
 :root{--brand:#2b6f63;--accent:#f0c05a;--bg:#07090c;--panel:#0f1318;--ink:#dde3ea;--dim:#8a95a1;--line:#252c35}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 Barlow,ui-sans-serif,system-ui,sans-serif}
-body{display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh}
-h1,h2,h3,.brand b,.kick,.who b,.por,.dhead b,#daychip,#work{font-family:"Chakra Petch",ui-sans-serif,system-ui,sans-serif}
-header{display:flex;align-items:center;gap:12px;padding:8px 18px;background:linear-gradient(var(--brand),color-mix(in srgb,var(--brand) 62%,#000));border-bottom:2px solid var(--accent)}
+body{height:100dvh;overflow:hidden}
+h1,h2,h3,.brand b,.kick,.who b,.por,.dhead b,.acts,kbd{font-family:"Chakra Petch",ui-sans-serif,system-ui,sans-serif}
 .logo{width:36px;height:36px;flex:none;display:grid;place-items:center}
 .logo img,.logo svg{max-width:100%;max-height:100%}
 .brand b{display:block;font-size:19px;line-height:1.1}
 .brand span{font-size:12px;opacity:.8}
-.mapname{margin-left:auto;text-align:right}
+.mapname{margin-right:auto;padding-left:14px;border-left:1px solid #fff3}
 .mapname h1{font-size:16px;margin:0;line-height:1.2}
 .mapname div{font-size:12px;opacity:.8;max-width:46ch}
-main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
-.board{position:relative;margin:14px;background:#0b0e12;border:1px solid var(--line);border-radius:3px;
-  box-shadow:inset 0 0 0 5px #080a0d,inset 0 0 0 6px color-mix(in srgb,var(--brand) 70%,transparent),0 0 40px #000 inset;min-height:0;overflow:hidden}
-.board::before,.board::after{content:"";position:absolute;width:26px;height:26px;border:3px solid var(--accent);pointer-events:none}
-.board::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
-.board::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
-#daychip{position:absolute;top:6px;right:20px;display:flex;gap:8px;align-items:baseline;z-index:2}
-#daychip b{font-size:16px;color:var(--accent)}
-#daychip span{font-size:12px;color:var(--dim)}
-.map{position:absolute;inset:28px 16px 16px;box-shadow:0 0 0 1px #000,0 0 0 2px color-mix(in srgb,var(--brand) 50%,transparent)}
+/* The map is the whole screen. Everything else sits on top of it in the corners, or in the Notebook. */
+.board{position:fixed;inset:0;background:#0b0e12;overflow:hidden}
+.map{position:absolute;inset:0}
+.board.ended .map{right:368px}
+.board.ended .goal,.board.ended #work,.board.ended #daychip{display:none}
 #map{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+#hud{position:absolute;top:8px;right:8px;left:calc(clamp(104px,17%,184px) + 20px);display:flex;gap:8px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;z-index:2;pointer-events:none}
+#hud>*{pointer-events:auto}
+.plate,.acts>button,.acts summary,.tools{background:rgba(9,12,16,.92);border:1px solid var(--line);box-shadow:0 4px 16px #000a}
+.side{display:grid;gap:6px;justify-items:end;margin-left:auto}
+.acts{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap;justify-content:flex-end;font-size:12px;font-weight:600}
+.acts>button,.acts summary{color:var(--ink);min-height:34px;padding:6px 10px;cursor:pointer;border-radius:0;display:flex;align-items:center;gap:7px;font:inherit}
+.acts>button:hover:not(:disabled),.acts summary:hover{border-color:#4a5360}
+.acts summary{list-style:none}.acts summary::-webkit-details-marker{display:none}
+kbd{font-size:12px;font-weight:600;color:var(--dim);border:1px solid #3a434e;border-bottom-width:2px;padding:0 4px;line-height:1.5}
+#bookNew{font-style:normal;color:#0b0e12;background:var(--accent);padding:0 5px;line-height:1.5}
+#bookNew[hidden]{display:none}
+#menu{position:relative}
 #mini{position:absolute;left:8px;top:8px;width:clamp(104px,17%,184px);z-index:2;cursor:pointer;background:#000;box-shadow:0 0 0 1px #000,0 0 0 2px color-mix(in srgb,var(--accent) 70%,transparent),0 4px 16px #000}
-aside{margin:14px 14px 14px 0;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--brand);padding:16px;overflow:auto}
-.kick{font-size:11px;font-weight:600;color:var(--accent);margin:16px 0 6px}
-.goal{border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:4px;padding:10px 12px}
-.goal .kick{margin:0 0 2px}
-#goal{font-size:17px;font-weight:600;line-height:1.35}
-#work{margin-top:10px;width:100%;min-height:38px;font-size:13px;font-weight:600;color:var(--ink);background:#1b212a;border:1px solid var(--line);border-radius:3px;padding:7px 10px;cursor:pointer}
+.kick{font-size:12px;font-weight:600;color:var(--accent);margin:16px 0 6px}
+.goal{border-left:3px solid var(--accent);padding:6px 12px 7px;max-width:min(46ch,100%)}
+.goal .kick{margin:0}
+#goal{font-size:16px;font-weight:600;line-height:1.3}
 #work:disabled{opacity:.4;cursor:default}
-.days{margin-top:14px}
+#work b{font-weight:inherit}
+.days{padding:5px 10px 8px;width:230px;max-width:100%}
 .dhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .dhead b{font-size:16px}
 .dhead span{font-size:12px;color:var(--dim)}
@@ -66,7 +71,8 @@ aside{margin:14px 14px 14px 0;background:var(--panel);border:1px solid var(--lin
 .region .note{margin-left:17px}
 .got{color:var(--accent);font-size:12px;white-space:nowrap}
 .err{color:#ff8a80;font-size:12px;white-space:pre-wrap}
-.tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px;font-size:12px}
+.tools{position:absolute;right:0;top:calc(100% + 6px);width:250px;padding:10px;display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:400}
+.tools .note{flex-basis:100%}
 .tools label,.tools button{font:inherit;color:var(--ink);background:#161b22;border:1px solid var(--line);border-radius:3px;padding:4px 9px;cursor:pointer}
 #talk{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:min(680px,calc(100% - 48px));display:flex;gap:14px;align-items:flex-start;
   background:rgba(9,12,16,.97);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:0;padding:14px 16px 10px;cursor:pointer;z-index:3;box-shadow:0 12px 40px #000}
@@ -81,16 +87,16 @@ aside{margin:14px 14px 14px 0;background:var(--panel);border:1px solid var(--lin
 #opts button:hover:not(:disabled){border-color:#4a5360}
 #opts button.right{border-color:#98c379;background:#1d2a1b}
 #opts button.wrong{border-color:#e06c75;background:#2c1a1d}
-#hint,#aha .hint{font-size:11px;color:var(--dim);text-align:right}
+#hint,#aha .hint{font-size:12px;color:var(--dim);text-align:right}
 .mum{color:var(--dim);filter:blur(2.2px);user-select:none} /* words you couldn't follow: scrambled in the markup too */
-.tag{display:inline-block;font:600 10px/1.5 "Chakra Petch",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);border:1px dashed #4a5360;border-radius:3px;padding:0 5px;white-space:nowrap;vertical-align:1px}
+.tag{display:inline-block;font:600 12px/1.5 "Chakra Petch",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);border:1px dashed #4a5360;border-radius:3px;padding:0 5px;white-space:nowrap;vertical-align:1px}
 .tag.ok{color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent)}
 #tag{margin:-2px 0 8px}
 #tag[hidden]{display:none}
 .region p.fresh{animation:fresh 3s ease-out}
 @keyframes fresh{from{background:color-mix(in srgb,var(--accent) 35%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 35%,transparent)}to{background:transparent;box-shadow:0 0 0 4px transparent}}
 #opts .bet{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-left:3px solid var(--accent);padding-left:10px}
-#opts .bet span{grid-column:1/-1;font:600 11px "Chakra Petch",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+#opts .bet span{grid-column:1/-1;font:600 12px "Chakra Petch",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
 #opts .bet button{margin:0;text-align:center;padding:9px 4px;border-radius:22px;background:color-mix(in srgb,var(--accent) 9%,#161b22);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
 #opts .sure{font-size:12px;color:var(--dim);margin-top:2px}
 #opts .sure b{color:var(--accent);font-family:"Chakra Petch",sans-serif}
@@ -106,7 +112,7 @@ aside{margin:14px 14px 14px 0;background:var(--panel);border:1px solid var(--lin
 #outroChart text{font:11px Barlow,sans-serif;fill:var(--dim)}
 #outroChart text.h{font:600 11px "Chakra Petch",sans-serif;fill:var(--ink)}
 #outroArc{font-weight:600}
-#toast{position:absolute;top:30px;left:50%;transform:translate(-50%,-10px);opacity:0;transition:opacity .3s,transform .3s;background:rgba(9,12,16,.97);border:1px solid var(--accent);border-radius:4px;
+#toast{position:absolute;top:84px;left:50%;transform:translate(-50%,-10px);opacity:0;transition:opacity .3s,transform .3s;background:rgba(9,12,16,.97);border:1px solid var(--accent);border-radius:4px;
   padding:10px 14px;display:flex;gap:12px;align-items:center;z-index:4;pointer-events:none;max-width:calc(100% - 48px)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #toast svg{width:28px;height:28px;color:var(--accent);flex:none}
@@ -123,24 +129,57 @@ aside{margin:14px 14px 14px 0;background:var(--panel);border:1px solid var(--lin
 button:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 #outro{background:none;place-items:center end;padding:14px;pointer-events:none}
 #outro .card{max-width:340px;max-height:100%;overflow:auto;pointer-events:auto;box-shadow:0 0 40px #000}
-#drop{position:fixed;inset:0;display:none;place-items:center;background:#000c;font-size:18px;pointer-events:none;z-index:7}
+#drop{position:fixed;inset:0;display:none;place-items:center;background:#000c;font-size:18px;pointer-events:none;z-index:9}
+/* The Notebook: its own screen. What you've pieced together on the left, what you were told on the right. */
+#book{position:fixed;inset:0;z-index:8;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr)}
+#book[hidden]{display:none}
+.bhead{display:flex;align-items:center;gap:12px;padding:8px 14px;background:linear-gradient(var(--brand),color-mix(in srgb,var(--brand) 62%,#000));border-bottom:2px solid var(--accent)}
+.bhead button{font:600 12px "Chakra Petch",sans-serif;color:var(--ink);background:rgba(9,12,16,.6);border:1px solid #fff3;min-height:34px;padding:6px 10px;cursor:pointer;display:flex;gap:7px;align-items:center}
+.bbody{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);min-height:0}
+.webwrap{position:relative;min-height:0;border-right:1px solid var(--line);display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.webwrap .kick{margin:12px 16px 4px}
+#web{width:100%;height:100%;display:block;cursor:pointer;image-rendering:pixelated}
+#webNote{padding:10px 16px 14px;min-height:5.2em;font-size:14px;color:var(--ink);border-top:1px solid var(--line)}
+#webNote p{margin:0 0 6px}#webNote em{font-style:normal;color:var(--accent);font-weight:600}
+#webNote .note{display:block}
+.bside{overflow:auto;padding:4px 16px 20px}
+.region[data-id]{cursor:pointer}
+.region.sel{background:color-mix(in srgb,var(--accent) 7%,transparent);box-shadow:inset 3px 0 0 var(--accent);padding-left:10px;padding-right:6px}
 @media (prefers-reduced-motion:reduce){#toast,.track i{transition:none}.region p.fresh{animation:none}}
-@media (max-width:860px){#outro{position:static;padding:0 14px 14px}#outro .card{max-width:none}body{height:auto}main{grid-template-columns:1fr}.board{height:70vh}aside{margin:0 14px 14px}.mapname div{display:none}#line{font-size:16px}}
-@media (max-width:640px){#toast{top:132px}} /* clear of the minimap */
+@media (max-width:860px){.board.ended .map{right:0;bottom:56dvh}#outro{place-items:end center;padding:0}#outro .card{max-width:none;max-height:54dvh}
+  .mapname div,.brand span{display:none}#line{font-size:16px}.bbody{grid-template-columns:1fr;grid-template-rows:46dvh auto;overflow:auto}.webwrap{border-right:0;border-bottom:1px solid var(--line)}.bside{overflow:visible}}
+@media (max-width:640px){ /* phone: the goal beside the minimap, then one row across for the day and the buttons */
+  #toast{top:150px}.goal{min-height:calc(clamp(104px,17vw,184px)*.84)}#hud>div:first-child{flex:1 1 100%}
+  .side{display:flex;flex:1 1 100%;gap:6px;align-items:stretch;margin-left:calc(-1*(clamp(104px,17vw,184px) + 12px))}
+  .days{flex:1;width:auto;padding:4px 8px 6px}.dhead b{font-size:13px}#month,#bookBtn kbd,#work b{display:none}.acts{flex-wrap:nowrap}.acts>button,.acts summary{padding:6px 8px}}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo" id="logo"></div>
-  <div class="brand"><b id="brandName"></b><span id="brandTag"></span></div>
-  <div class="mapname"><h1 id="title"></h1><div id="blurb"></div></div>
-</header>
 <main>
   <div class="board">
-    <div id="daychip"></div>
     <div class="map">
       <canvas id="map" aria-label="Map. The view follows you. Click a spot, a person or a lookout to walk there, or use the arrow keys or WASD. Space climbs a lookout you're standing next to."></canvas>
       <canvas id="mini" role="img" aria-label="Minimap of the whole place. Black is unexplored, dim is explored, bright is what you can see now. Click an explored spot to walk there."></canvas>
+    </div>
+    <div id="hud">
+      <div><div class="goal plate"><div class="kick">Goal</div><div id="goal"></div></div><div class="err" id="err"></div></div>
+      <div class="side">
+        <div class="days plate" id="daychip">
+          <div class="dhead"><b id="dayNum"></b><span id="month"></span></div>
+          <div class="track"><i id="dayFill"></i><s style="left:33.3%"></s><s style="left:66.6%"></s></div>
+        </div>
+        <div class="acts">
+          <button id="bookBtn" aria-haspopup="dialog">Notebook <kbd>N</kbd><i id="bookNew" hidden></i></button>
+          <button id="work" title="Get on with the job for a week"><b>Get on with the job ·</b> +7 days</button>
+          <details id="menu"><summary>Menu</summary><div class="tools">
+            <label>Load map JSON<input type="file" id="file" accept=".json,application/json" hidden></label>
+            <button id="reset">Restart</button>
+            <button id="snd" aria-pressed="true">Sound on</button>
+            <button id="peek" title="Show the whole map (for checking content)">Peek</button>
+            <div class="note">Click the ground, a person or a lookout to walk there. Arrows or WASD also work. Space or Enter moves a conversation on. Space also climbs a lookout you're standing next to.</div>
+          </div></details>
+        </div>
+      </div>
     </div>
     <div id="toast" role="status"></div>
     <div id="talk" hidden role="dialog" aria-label="Conversation">
@@ -164,26 +203,28 @@ button:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-
     <p class="note">Ninety days ago this was a dashboard and a lot of dark. The lines on the map are the connections you made. The dotted ones are still out there. The people you met have had years.</p>
     <button class="go" id="againBtn">Start again</button>
   </div></div>
-  <aside>
-    <div class="goal"><div class="kick">Goal</div><div id="goal"></div><button id="work">Get on with the job · +7 days</button></div>
-    <div class="days">
-      <div class="dhead"><b id="dayNum"></b><span id="month"></span></div>
-      <div class="track"><i id="dayFill"></i><s style="left:33.3%"></s><s style="left:66.6%"></s></div>
+  <div id="book" hidden role="dialog" aria-modal="true" aria-label="Notebook">
+    <div class="bhead">
+      <div class="logo" id="logo"></div>
+      <div class="brand"><b id="brandName"></b><span id="brandTag"></span></div>
+      <div class="mapname"><h1 id="title"></h1><div id="blurb"></div></div>
+      <button id="bookClose">Back to the map <kbd>Esc</kbd></button>
     </div>
-    <div class="stats" id="stats"></div>
-    <div class="kick">Kit and access</div>
-    <div class="kit" id="kit"></div>
-    <div class="kick">Notebook</div>
-    <div id="journal"></div>
-    <div class="tools">
-      <label>Load map JSON<input type="file" id="file" accept=".json,application/json" hidden></label>
-      <button id="reset">Restart</button>
-      <button id="snd" aria-pressed="true">Sound on</button>
-      <button id="peek" title="Show the whole map (for checking content)">Peek</button>
+    <div class="bbody">
+      <div class="webwrap">
+        <div class="kick">What you've pieced together</div>
+        <canvas id="web" role="img" aria-label="The people you know about, placed where they are on the map, with a line between each pair you have connected. Click a person to see their connections."></canvas>
+        <div id="webNote"></div>
+      </div>
+      <div class="bside">
+        <div class="stats" id="stats"></div>
+        <div class="kick">Kit and access</div>
+        <div class="kit" id="kit"></div>
+        <div class="kick">What people told you</div>
+        <div id="journal"></div>
+      </div>
     </div>
-    <div class="note">Click the ground, a person or a lookout to walk there. Arrows or WASD also work. Space or Enter moves a conversation on. Space also climbs a lookout you're standing next to.</div>
-    <div class="err" id="err"></div>
-  </aside>
+  </div>
 </main>
 <div class="modal" id="intro" hidden><div class="card">
   <div class="kick" id="introBrand"></div>
@@ -660,7 +701,7 @@ function start(world) {
   // vis: what you can see right now. lastSeen, lastTalk, changed: region id to a day. unclear, cleared: "region-id:line"
   if (talk) { clearInterval(talk.timer); talk = null; }
   toastQ = []; $("toast").classList.remove("show");
-  $("talk").hidden = true; $("outro").hidden = true; $("aha").hidden = true;
+  $("talk").hidden = true; $("outro").hidden = true; $("aha").hidden = true; $("book").hidden = true; document.querySelector(".board").classList.remove("ended");
   $("title").textContent = W.title || "Untitled map";
   $("blurb").textContent = W.blurb || "";
   $("introBrand").textContent = (W.brand && W.brand.name) || "Fog map";
@@ -1136,7 +1177,7 @@ function finale() {
     $("outroStats").textContent = parts.join(" ");
     $("outroChart").innerHTML = betChart(S.bets); $("outroArc").textContent = arc(S.bets);
     $("outro").hidden = false; $("againBtn").focus({ preventScroll: true });
-    $("outro").scrollIntoView({ block: "end" }); // on a narrow screen the card sits under the map, so bring it up without losing the map
+    document.querySelector(".board").classList.add("ended"); // the map gives up the space the card takes
   }, 3800);
 }
 
@@ -1204,7 +1245,7 @@ function updateGoal() {
 
 // ---------- loop ----------
 function tick(dt) {
-  if (!S.started || talk || S.finale || S.aha.length) return;
+  if (!S.started || talk || S.finale || S.aha.length || !$("book").hidden) return; // the Notebook stops the clock
   if (S.day >= DAYS && !S.ended) return runFinal();
   for (const d of CHECKINS) if (S.day >= d && !S.checks[d]) return runCheckin(d);
   S.moveAcc += dt;
@@ -1364,6 +1405,26 @@ function sprite(c, x, y, px, rows, color, dark) {
   });
 }
 
+// A link between two places, stepped like a line in a pixel editor on a grid of `cell` px anchored at (gx, gy), so it holds still as the view moves.
+// It grows from the first end as p goes 0 to 1. dash draws a broken line, for a connection that was never made.
+function pixLine(c, x1, y1, x2, y2, cell, p, col, dash, gx, gy) {
+  let a = Math.round((x1 - gx) / cell), b = Math.round((y1 - gy) / cell);
+  const a2 = Math.round((x2 - gx) / cell), b2 = Math.round((y2 - gy) / cell), dx = Math.abs(a2 - a), dy = Math.abs(b2 - b), sx = a < a2 ? 1 : -1, sy = b < b2 ? 1 : -1;
+  const n = Math.max(dx, dy), stop = Math.round(n * p), o = Math.max(1, Math.round(cell / 4)), wd = c.canvas.clientWidth, ht = c.canvas.clientHeight, dots = [], dark = shade(col, 0.72);
+  const pin = (a, b, i) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([u, v]) => dots.push([a + u, b + v, i, 1])); // a small cross where the link is pinned down
+  pin(a, b, 0);
+  for (let i = 0, e = dx - dy; i <= stop; i++) {
+    if (!dash || i % 5 < 2) dots.push([a, b, i, 0]);
+    if (i === n && n) pin(a, b, i);
+    const e2 = 2 * e;
+    if (e2 > -dy) { e -= dy; a += sx; }
+    if (e2 < dx) { e += dx; b += sy; }
+  }
+  const on = dots.filter(d => gx + d[0] * cell > -cell && gx + d[0] * cell < wd && gy + d[1] * cell > -cell && gy + d[1] * cell < ht);
+  c.fillStyle = "#0a0d11"; on.forEach(d => c.fillRect(gx + d[0] * cell - o, gy + d[1] * cell - o, cell + 2 * o, cell + 2 * o));
+  on.forEach(d => { c.fillStyle = d[3] || d[2] % 6 < 3 ? col : dark; c.fillRect(gx + d[0] * cell, gy + d[1] * cell, cell, cell); }); // two tones in bands, like a braided cord
+}
+
 function portrait(t) {
   const c = $("por").getContext("2d"), sp = talk.sp;
   c.clearRect(0, 0, 120, 120);
@@ -1395,7 +1456,7 @@ function fit() {
 // Follows you, and pulls back to the whole world for check-ins, the ending and Peek.
 function camera(dt) {
   const out = peek || S.compare || S.up || !!S.finale;
-  const home = T * Math.round(dpr * Math.max(1.5, Math.min(4, vw / 500))) / dpr; // a whole number of device pixels per terrain pixel stays crisp
+  const home = T * Math.round(dpr * Math.max(1.5, Math.min(4, vw / 640))) / dpr; // a whole number of device pixels per terrain pixel stays crisp
   const b = S.aha[0] && S.aha[0].box, f = b && S.aha[0].f, zb = b && Math.min(home, vw / (b[2] - b[0] + 6), vh * (f - 0.02) / (b[3] - b[1] + 5)); // a connection being made, held above its banner
   const to = out ? [W.width / 2, W.height / 2, Math.min(vw / W.width, vh / W.height)] : b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2 + vh * (0.48 - f / 2) / zb, zb] : [S.px + 0.5, S.py + 0.5, home];
   const snap = REDUCED || !cam, ease = r => snap ? 1 : 1 - Math.exp(-dt * r);
@@ -1495,23 +1556,11 @@ function draw(t, dt) {
   W.lookouts.forEach(l => tall(l, "lookout", l.cx + 0.5, l.cy + 1, peek || !!S.finale || !!S.seen[l.cy * Wd + l.cx]));
 
   // Connections you've made between places. At the end, the ones you didn't make show dotted.
-  const mid = r => [X(r.cx + 0.5), Y(r.cy + 0.5)];
-  if (S.finale) {
-    cx.setLineDash([4, 6]); cx.strokeStyle = "rgba(220,227,234,.45)"; cx.lineWidth = 2;
-    W.links.forEach(([a, b]) => {
-      if (S.linked.has(a + "|" + b)) return;
-      const [x1, y1] = mid(byId[a]), [x2, y2] = mid(byId[b]);
-      cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
-    });
-    cx.setLineDash([]);
-  }
+  const mid = r => [X(r.cx + 0.5), Y(r.cy + 0.5)], cell = Math.max(2, Math.round(ts / 8 * dpr) / dpr); // one link pixel: an eighth of a tile, like the sprites
+  if (S.finale) W.links.forEach(([a, b]) => S.linked.has(a + "|" + b) || pixLine(cx, ...mid(byId[a]), ...mid(byId[b]), cell, 1, "#8b96a3", true, ox, oy));
   S.linked.forEach((t0, key) => {
-    const [a, b] = key.split("|").map(id => byId[id]), p = REDUCED ? 1 : Math.max(0, Math.min(1, (now - t0) / 1400));
-    const [x1, y1] = mid(a), [x2, y2] = mid(b), x = x1 + (x2 - x1) * p, y = y1 + (y2 - y1) * p;
-    cx.lineCap = "round";
-    cx.strokeStyle = "rgba(0,0,0,.6)"; cx.lineWidth = 6; cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x, y); cx.stroke();
-    cx.strokeStyle = accent; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x, y); cx.stroke();
-    cx.lineCap = "butt";
+    const [a, b] = key.split("|").map(id => byId[id]);
+    pixLine(cx, ...mid(a), ...mid(b), cell, REDUCED ? 1 : Math.max(0, Math.min(1, (now - t0) / 1400)), accent, false, ox, oy);
   });
 
   S.fx.filter(f => f.kind === "reveal").forEach(f => { // a place you've just heard about lights up
@@ -1635,7 +1684,6 @@ function renderPanel() {
   $("dayNum").textContent = `Day ${S.day} of ${DAYS}`;
   $("month").textContent = `Month ${m}: ${MONTH[m]}`;
   $("dayFill").style.width = (100 * S.day / DAYS) + "%";
-  $("daychip").innerHTML = `<b>Day ${S.day}</b><span>Month ${m} · ${MONTH[m]}</span>`;
   $("stats").textContent = `${S.met.size} of ${W.regions.length} people met · ${heardLines()} of ${totalLines()} things heard${S.unclear.size ? ` · ${S.unclear.size} not followed yet` : ""} · ${place()}`;
 
   const held = W.items.filter(it => S.items.has(it.id)).map(it => `<div class="item">${ICON[it.kind]}<div><b>${esc(it.name)}</b>
@@ -1657,11 +1705,86 @@ function renderPanel() {
     }).join("") + (S.changed[x.id] ? `<p>${rich(x.changed.text)} <span class="tag ok">changed · told Day ${S.changed[x.id]}</span></p>` : "");
     const note = !n ? `Not met yet.${x.requires && !S.items.has(x.requires) ? ` You need a way across the ${esc(itemById[x.requires].crosses)}.` : ""}`
       : st === "later" && n < x.layers.length ? "Has one more thing to say, once the rest has sunk in." : st === "new" ? "Has more to tell you." : "";
-    return `<div class="region"><h3><span class="dot" style="background:${esc(x.color)}"></span>${esc(x.character.name)} <span class="where">${esc(x.name)}${staleDay(x) ? ` · as of Day ${staleDay(x)}` : ""}</span></h3>${ps}${note ? `<div class="note">${note}</div>` : ""}</div>`;
+    return `<div class="region${x.id === webSel ? " sel" : ""}" data-id="${esc(x.id)}"><h3><span class="dot" style="background:${esc(x.color)}"></span>${esc(x.character.name)} <span class="where">${esc(x.name)}${staleDay(x) ? ` · as of Day ${staleDay(x)}` : ""}</span></h3>${ps}${note ? `<div class="note">${note}</div>` : ""}</div>`;
   }).join("") || `<div class="note">Who you've met and what they told you.</div>`;
   if (S.found.size) $("journal").innerHTML += `<div class="kick">Found along the way</div>` +
     [...S.found].map(i => `<div class="region"><h3>${esc(W.finds[i].name)}</h3><p style="margin-left:0">${rich(W.finds[i].text)}</p></div>`).join("");
+  const fresh = noted() - (S.bookSeen || 0);
+  $("bookNew").hidden = fresh <= 0; $("bookNew").textContent = fresh > 0 ? "+" + fresh : "";
+  if (!$("book").hidden) drawWeb();
 }
+
+// ---------- notebook screen ----------
+let webSel = null, webNodes = [];
+const noted = () => Object.values(S.heard).reduce((a, n) => a + n, 0) + S.cleared.size + Object.keys(S.changed).length + S.found.size; // everything the Notebook holds
+function openBook(on) {
+  if (on && (!S.started || talk || S.aha.length || S.finale && $("outro").hidden)) return;
+  $("book").hidden = !on; $("menu").open = false; keys.clear();
+  if (on) { S.bookSeen = noted(); webSel = null; renderPanel(); $("bookClose").focus({ preventScroll: true }); } else $("bookBtn").focus({ preventScroll: true });
+}
+
+// The line that joined two people, if one did. Otherwise you worked it out by meeting both.
+function linkLine(a, b) {
+  for (const [x, y] of [[a, b], [b, a]]) {
+    const j = x.layers.findIndex((l, j) => l.after.includes(y.id) && j < (S.heard[x.id] || 0) && !S.unclear.has(x.id + ":" + j));
+    if (j >= 0) return { who: x, text: x.layers[j].text, day: (S.cleared.get(x.id + ":" + j) || {}).day };
+  }
+  return null;
+}
+
+// The people you know about, standing where they are on the map, with the links you've made between them.
+function drawWeb() {
+  const c = $("web"), d = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, g = c.getContext("2d");
+  if (!w || !h) return;
+  c.width = Math.round(w * d); c.height = Math.round(h * d);
+  g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = false;
+  g.fillStyle = "#07090c"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#131920"; for (let y = 12; y < h; y += 24) for (let x = 12; x < w; x += 24) g.fillRect(x, y, 2, 2); // squared paper
+  const known = W.regions.filter(r => S.met.has(r.id) || S.hinted.has(r.id)), links = [...S.linked.keys()].map(k => k.split("|").map(id => byId[id]));
+  // spread over the paper by where the people you know are, so a few neighbours don't huddle in a corner
+  const xs = known.map(r => r.cx), ys = known.map(r => r.cy), x0 = Math.min(...xs), y0 = Math.min(...ys), sx = Math.max(...xs) - x0, sy = Math.max(...ys) - y0;
+  const small = w < 520, px = small ? 2 : 3, padX = Math.min(110, w * 0.17), top = 30 + 18 * px, bot = small ? 40 : 72;
+  const at = r => [Math.round(padX + (sx ? (r.cx - x0) / sx : 0.5) * (w - 2 * padX)), Math.round(top + (sy ? (r.cy - y0) / sy : 0.5) * (h - top - bot))];
+  links.forEach(([a, b]) => { // the selected person's links stay bright, the rest fall back
+    const lit = !webSel || a.id === webSel || b.id === webSel;
+    pixLine(g, ...at(a), ...at(b), 4, 1, lit ? accent : "#4d4a40", false, 0, 0);
+  });
+  g.textBaseline = "alphabetic";
+  const tagAt = (text, x, y, color, font) => { g.font = font; const tw = g.measureText(text).width + 10, lx = Math.max(4, Math.min(w - tw - 4, Math.round(x - tw / 2)));
+    g.fillStyle = "rgba(5,7,9,.9)"; g.fillRect(lx, y - 14, tw, 18); g.fillStyle = color; g.fillRect(lx, y - 14, 2, 18); g.fillText(text, lx + 6, y); };
+  webNodes = known.map(r => {
+    const [x, y] = at(r), met = S.met.has(r.id), dim = webSel && webSel !== r.id && !links.some(([a, b]) => (a.id === webSel && b === r) || (b.id === webSel && a === r));
+    g.globalAlpha = dim ? 0.6 : 1;
+    g.fillStyle = "#0a0d11"; g.fillRect(x - 7 * px - 2, y - px - 2, 14 * px + 4, 4 * px + 4); // a slab to stand on, in the place's colour
+    g.fillStyle = met ? r.color : "#3a434e"; g.fillRect(x - 7 * px, y - px, 14 * px, 4 * px);
+    g.fillStyle = shade(met ? r.color : "#3a434e", 0.72); g.fillRect(x - 7 * px, y + px, 14 * px, 2 * px);
+    if (met) folk(g, x, y, px, r.color, r.character.hat, [0, 0.6], false, 0, r.cx * 7 + r.cy);
+    else { g.fillStyle = "#8a95a1"; g.font = `700 ${9 * px}px "Chakra Petch", sans-serif`; g.textAlign = "center"; g.fillText("?", x, y - 3 * px); g.textAlign = "left"; }
+    tagAt(met ? r.character.name : "Not met yet", x, y + 4 * px + 20, met ? r.color : "#8a95a1", "600 13px 'Chakra Petch', ui-sans-serif, sans-serif");
+    if (!small) { g.font = "12px Barlow, ui-sans-serif, sans-serif"; g.fillStyle = "#8a95a1"; g.textAlign = "center"; g.fillText(r.name, Math.max(50, Math.min(w - 50, x)), y + 4 * px + 38); g.textAlign = "left"; }
+    const lost = [...S.unclear].filter(k => k.startsWith(r.id + ":")).length, more = met && talkState(r) !== "done"; // there's more here
+    if (lost || more) { const bx = x + 7 * px, by = y - 16 * px; g.fillStyle = "#0a0d11"; g.fillRect(bx - 2, by - 2, 5 * px + 4, 5 * px + 4); g.fillStyle = lost ? "#8a95a1" : accent; g.fillRect(bx, by, 5 * px, 5 * px);
+      g.fillStyle = "#0a0d11"; g.font = `700 ${4 * px}px "Chakra Petch", sans-serif`; g.textAlign = "center"; g.fillText(lost ? "?" : "!", bx + 2.5 * px, by + 4 * px); g.textAlign = "left"; }
+    g.globalAlpha = 1;
+    return { id: r.id, x, y: y - 6 * px };
+  });
+  const sel = byId[webSel], mine = sel ? links.filter(l => l.includes(sel)) : [], lostAll = S.unclear.size;
+  $("webNote").innerHTML = !known.length ? `<span class="note">Nobody yet. The people you meet will appear here, where they are on the map.</span>`
+    : !sel ? `<span class="note">${links.length ? `${links.length} of the connections here are yours now.` : "No connections yet. They appear when something you were told starts to make sense."} ${lostAll ? `${lostAll} thing${lostAll > 1 ? "s" : ""} you were told ${lostAll > 1 ? "haven't" : "hasn't"} landed yet, marked with a grey ?.` : ""} Click a person to see what connects to them.</span>`
+    : !mine.length ? `<p><b>${esc(S.met.has(sel.id) ? sel.character.name : sel.name)}</b> isn't connected to anyone yet.</p><span class="note">${S.met.has(sel.id) ? "Something they said, or something said about them, hasn't landed." : "You've been told about this place and haven't been."}</span>`
+    : mine.map(l => { const o = l[0] === sel ? l[1] : l[0], ln = linkLine(sel, o);
+        return `<p><b>${esc(sel.character.name)}</b> and <b>${esc(o.character.name)}</b>: ${ln ? `${rich(ln.text)} <span class="note">${esc(ln.who.character.name)}${ln.day ? `, made sense Day ${ln.day}` : ""}</span>` : `<span class="note">you met both and saw how ${esc(sel.name)} and ${esc(o.name)} fit together.</span>`}</p>`; }).join("");
+}
+function pickWeb(id) { webSel = webSel === id ? null : id; renderPanel(); const el = webSel && $("journal").querySelector(".region.sel"); if (el) el.scrollIntoView({ block: "nearest", behavior: REDUCED ? "auto" : "smooth" }); }
+$("web").addEventListener("click", e => {
+  const b = $("web").getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+  const n = webNodes.map(n => [Math.hypot(n.x - x, n.y - y), n]).sort((p, q) => p[0] - q[0])[0];
+  pickWeb(n && n[0] < 56 ? n[1].id : null);
+});
+$("journal").addEventListener("click", e => { const r = e.target.closest(".region[data-id]"); if (r) pickWeb(r.dataset.id); });
+$("bookBtn").onclick = () => openBook(true);
+$("bookClose").onclick = () => openBook(false);
+addEventListener("resize", () => $("book").hidden || drawWeb());
 
 // ---------- input ----------
 let last = 0;
@@ -1682,7 +1805,7 @@ $("work").onclick = () => {
 };
 
 // A button clicked with the mouse gives up focus, so Space (talk, climb) can't press it again. From the keyboard (detail 0) it keeps it.
-document.querySelector("aside").addEventListener("click", e => { const b = e.detail && e.target.closest("button"); if (b) b.blur(); });
+$("hud").addEventListener("click", e => { const b = e.detail && e.target.closest("button"); if (b) b.blur(); });
 $("talk").addEventListener("click", e => {
   const b = e.target.closest("#opts button");
   if (b) return b.dataset.s ? bet(+b.dataset.s) : pick(+b.dataset.j);
@@ -1692,6 +1815,9 @@ $("aha").addEventListener("click", skipAha);
 
 addEventListener("keydown", e => {
   if (!$("intro").hidden) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); begin(); } return; }
+  if (!$("book").hidden) { if (e.key === "Escape" || e.key.toLowerCase() === "n") { e.preventDefault(); openBook(false); } return; }
+  if (e.key.toLowerCase() === "n" && !e.metaKey && !e.ctrlKey && !e.altKey) return openBook(true);
+  if (e.key === "Escape") $("menu").open = false;
   if (talk) {
     if (e.key === " " || e.key === "Enter") { e.preventDefault(); nextPage(); }
     else if (/^[1-9]$/.test(e.key) && !e.repeat) { const p = talk.pages[talk.i]; if (p && p.order) p.sure === undefined ? bet(+e.key - 1) : pick(p.order[+e.key - 1]); }
@@ -1709,7 +1835,7 @@ addEventListener("keydown", e => {
 addEventListener("keyup", e => keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
 addEventListener("blur", () => keys.clear());
 cv.addEventListener("click", e => {
-  const b = cv.getBoundingClientRect();
+  const b = cv.getBoundingClientRect(); $("menu").open = false;
   walkTo(Math.floor((e.clientX - b.left - ox) / ts), Math.floor((e.clientY - b.top - oy) / ts), 1);
 });
 mini.addEventListener("click", e => {
