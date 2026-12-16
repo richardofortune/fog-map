@@ -153,7 +153,10 @@ function play(opts) {
     if (talk) {
       finishTyping();
       const p = talk.pages[talk.i];
-      if (p && p.quiz && !p.answered) {
+      if (p && p.choose !== undefined && !p.answered) { // two stories: the careful player picks the true one, the wrong one the false one, the sloppy one neither
+        const right = W.disputes[p.choose].right;
+        answer(opts.side !== undefined ? opts.side : opts.wrong ? 1 - right : opts.sloppy ? 2 : right);
+      } else if (p && p.quiz && !p.answered) {
         if (opts.sure !== undefined) bet(opts.sure);
         if (opts.wrong && talk.r) log.failed.push(talk.r.id);
         answer(opts.wrong || (opts.sloppy && p.tally === "hire") ? (p.quiz.answer + 1) % p.quiz.options.length : p.quiz.answer);
@@ -167,6 +170,7 @@ function play(opts) {
     const due = () => CHECKINS.find(d => S.day >= d && !S.checks[d]);
     if (due()) { log.checkins.push(S.day); runCheckin(due()); continue; }
     if (S.day >= DAYS) { runFinal(); continue; }
+    if (stories()) continue;
     renderPanel(); // refreshes S.objective
     let t = S.objective && S.objective.target;
     if (t && log.failed.length) { // the nearest person it hasn't given up on
@@ -521,6 +525,60 @@ async function testTraps() {
   const lost = (all - await count()) / all;
   t.check(await ev("stormAt(S.day) === null") && lost > 0.05 && lost < 0.6, `the reorg put fog back over ${Math.round(lost * 100)}% of the map`);
   return t.done(await numbers());
+}
+
+// Two people disagree. You hear both, choose, and the truth comes out ten days later. The ending depends on it.
+async function testStories() {
+  const t = result();
+  const run = async side => {
+    await load(); await ev("begin(), S.checks = { 30: true, 60: true }");
+    return inPage(side => {
+      const d = W.disputes[0], out = { asked: 0 }, talkAll = () => { for (let k = 0; k < 60 && talk; k++) { finishTyping(); const p = talk.pages[talk.i];
+        if (p.choose !== undefined && !p.answered) { out.opts = document.querySelectorAll("#opts button").length; out.blocked = (nextPage(), talk.pages[talk.i] === p); answer(side === "right" ? d.right : side === "wrong" ? 1 - d.right : 2); }
+        else if (p.quiz && !p.answered) answer(p.quiz.answer); else nextPage(); } while (S.aha.length) nextAha(); };
+      d.sides.forEach((s, k) => { // hear exactly as many lines as it takes for each side to speak
+        const r = byId[s.region]; S.items = new Set(W.items.map(i => i.id)); S.day = 61;
+        while ((S.heard[r.id] || 0) < s.after) { openTalk(r); talkAll(); }
+        if (!k) out.early = stories();
+      });
+      out.heard = S.claims.size; S.day = 62;
+      out.opened = stories(); out.who = talk && talk.sp.name; talkAll();
+      out.sided = S.sided[0] && S.sided[0].side; out.again = stories();
+      const day = S.day; advanceDays(9); out.tooSoon = stories();
+      advanceDays(1); const before = S.day; out.settled = stories(); out.cost = S.day - before; out.want = d.cost;
+      out.teller = talk && talk.sp.name; out.rightName = byId[d.sides[d.right].region].character.name; out.said = talk ? talk.pages.map(p => p.text).join(" ") : ""; out.truth = d.truth;
+      renderPanel(); out.book = document.getElementById("journal").textContent; out.how = sideOf(0);
+      return out;
+    }, side);
+  };
+  t.check(await ev("W.disputes.length >= 2"), "the sample has fewer than two disputes");
+  let r = await run("right");
+  t.check(!r.early && r.heard === 2 && r.opened && r.who === "Two stories", `hearing both sides did not open the choice (heard ${r.heard}, opened ${r.opened}, early ${r.early})`);
+  t.check(r.opts === 3 && r.blocked, "the choice does not offer both sides and holding off, or can be skipped");
+  t.check(r.how === "right" && !r.again && !r.tooSoon && r.settled && r.cost === 0, `choosing right: again ${r.again}, too soon ${r.tooSoon}, settled ${r.settled}, cost ${r.cost}`);
+  t.check(/Two stories/.test(r.book) && /it held/.test(r.book) && /came out Day/.test(r.book), "the Notebook does not show the two stories and how it came out");
+  t.check(r.teller === r.rightName && r.said.includes(r.truth) && /Nothing needs redoing/.test(r.said), `the person who was right (${r.rightName}) did not come and tell you: ${r.teller} said "${r.said}"`);
+  await ev("finishTyping(), nextPage(), finishTyping()"); await sleep(400); await shot("stories-truth");
+  r = await run("wrong");
+  t.check(/days\* of redoing/.test(r.said), `choosing wrong, they said "${r.said}"`);
+  t.check(r.how === "wrong" && r.cost === r.want && /it was wrong/.test(r.book) && /cost you/.test(r.book), `choosing wrong cost ${r.cost} days, not ${r.want}`);
+  r = await run("neither");
+  t.check(r.how === "neither" && r.cost === 1 && /held off/.test(r.book), `holding off cost ${r.cost} days, not 1`);
+  // the choice, as the player sees it
+  await load(); await ev("begin(), S.checks = { 30: true, 60: true }, S.claims.add('0:0'), S.claims.add('0:1'), stories(), finishTyping(), nextPage(), finishTyping()");
+  await sleep(500); await shot("stories-choice");
+  // endings: each one can be reached, and the card names it
+  const end = setup => inPage(setup => { begin(); S.checks = { 30: true, 60: true }; eval(setup); return ending()[0]; }, setup);
+  const all = "W.regions.forEach(r => { S.met.add(r.id); S.heard[r.id] = r.layers.length; });";
+  const got = [];
+  for (const [setup, want] of [["S.worked = 5", /head down/], ["", /still dark/], [all + "S.bets = [1,2,3].map(() => ({ sure: 2, right: false }))", /Sure of yourself/],
+    [all + "S.sided[0] = { side: 1 - W.disputes[0].right, cost: 3 }", /wrong story/], [all + "S.sided[0] = { side: 2 }", /options open/],
+    [all + "S.sided[0] = { side: W.disputes[0].right }", /asking you/], [all + "S.seen.fill(1)", /looked for yourself/], [all, /shape of it/]]) {
+    await load(); const h = await end(setup); got.push(h);
+    t.check(want.test(h), `expected the ending ${want}, got "${h}"`);
+  }
+  t.check(new Set(got).size === await ev("ENDINGS"), `${new Set(got).size} different endings reached, the card says ${await ev("ENDINGS")}`);
+  return t.done({ ...(await numbers()), view: `${got.length} endings reached` });
 }
 
 async function testOldMap() {
@@ -906,8 +964,8 @@ async function testStale() {
   return t.done({ ...n, view: `the desk last seen Day ${seenA}, marked old from Day ${seenA + 30}, news told once on Day ${told}` });
 }
 
-// Collecting, the sidekick and the end card: a counter that counts, a sidekick that's certain and sometimes wrong, a rank and a result to copy.
-const FIX3 = { ...FIX, collect: { label: "Names of the desk" }, sidekick: { name: "your AI", wrongEvery: 3 }, ranks: { complete: "Desk expert" },
+// Collecting, the sidekick and the end card: a counter that counts, a sidekick that's certain and sometimes wrong, and a result to copy.
+const FIX3 = { ...FIX, collect: { label: "Names of the desk" }, sidekick: { name: "your AI", wrongEvery: 3 },
   regions: FIX.regions.map((r, i) => i ? r : { ...r, layers: r.layers.map((l, j) => j ? l : { ...l, collect: "The Bench" }) }),
   finds: [{ name: "A label", text: "It says *Workstation*.", collect: "Workstation" }] };
 async function testExtras() {
@@ -930,20 +988,18 @@ async function testExtras() {
   await inPage(() => { const f = W.finds[0]; S.walked = 1; go(f.x, f.y); go(f.x, f.y); });
   t.check(await got() === "Names of the desk: 2 / 2", `after the find the counter reads "${await got()}"`);
   t.check(/Names of the desk · 2 of 2/.test(await ev("document.getElementById('journal').textContent")), "the Notebook doesn't list what you collected");
-  // the end card: the map's own rank for finding everything, and a result that says so
+  // the end card counts what you found and how often the sidekick was wrong, and the result to copy leads with your ending
   await ev("while (talk) closeTalk(); finale()");
   await until("!document.getElementById('outro').hidden", 8000, "the end card").catch(e => t.fails.push(e.message));
-  const end = await inPage(() => ({ rank: document.getElementById("outroRank").textContent, stats: document.getElementById("outroStats").textContent, text: resultText() }));
-  t.check(end.rank === "Rank: Desk expert", `the end card says "${end.rank}"`);
+  const end = await inPage(() => ({ head: document.getElementById("outroHead").textContent, stats: document.getElementById("outroStats").textContent, text: resultText() }));
+  t.check(!!end.head, "the end card has no ending");
   t.check(/found 2 of 2 names of the desk/i.test(end.stats) && /confidently wrong 1 of them/.test(end.stats), `the end card doesn't count finds and wrong asks: ${end.stats}`);
-  t.check(/^Test map: Desk expert\. Found 2 of 2 names of the desk/.test(end.text) && /wrong 1 time\./.test(end.text), `the result to copy reads: ${end.text}`);
-  // certain and wrong outranks everything
-  t.check(await inPage(() => { S.bets = [0, 1, 2].map(() => ({ sure: 2, right: false })); return rank(); }) === "Confidently incorrect", "certain and wrong did not outrank finding everything");
-  return t.done({ ...(await numbers()), view: `${said.out[2]} · ${end.rank}` });
+  t.check(end.text.startsWith(`Test map: ${end.head} Found 2 of 2 names of the desk`) && /wrong 1 time\./.test(end.text), `the result to copy reads: ${end.text}`);
+  return t.done({ ...(await numbers()), view: `${said.out[2]} · ${end.head}` });
 }
 
 const TESTS = [["sight lines and hills", testSight], ["stale places and news", testStale], ["unclear lines", testUnclear], ["careful player", testCareful], ["sloppy player", testSloppy], ["view and minimap", testView], ["real input", testRealInput], ["certain and wrong", testCertainWrong], ["lookouts and finds", testDark],
-  ["lookout goal", testLookoutGoal], ["small screen", testSmall], ["restart", testRestart], ["notebook", testNotebook], ["traps and the reorg", testTraps], ["collect, sidekick, rank", testExtras], ...(MAP ? [] : [["old map", testOldMap]])];
+  ["lookout goal", testLookoutGoal], ["small screen", testSmall], ["restart", testRestart], ["notebook", testNotebook], ["traps and the reorg", testTraps], ["two stories and endings", testStories], ["collect, sidekick, copy", testExtras], ...(MAP ? [] : [["old map", testOldMap]])];
 
 // ---------- run ----------
 const out = { file: HTML, map: pos[1] || "sample", ok: true, tests: {} };

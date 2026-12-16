@@ -89,6 +89,7 @@ kbd{font-size:12px;font-weight:600;color:var(--dim);border:1px solid #3a434e;bor
 #opts button{display:block;width:100%;min-height:44px;text-align:left;font:inherit;color:var(--ink);background:#161b22;border:1px solid var(--line);border-radius:4px;padding:9px 12px;margin:6px 0;cursor:pointer}
 #opts button:hover:not(:disabled){border-color:#4a5360}
 #opts button.right{border-color:#98c379;background:#1d2a1b}
+#opts button.picked{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,#161b22)}
 #opts button.wrong{border-color:#e06c75;background:#2c1a1d}
 #hint,#aha .hint{font-size:12px;color:var(--dim);text-align:right}
 .mum{color:var(--dim);filter:blur(2.2px);user-select:none} /* words you couldn't follow: scrambled in the markup too */
@@ -134,7 +135,6 @@ kbd{font-size:12px;font-weight:600;color:var(--dim);border:1px solid #3a434e;bor
 .modal ul{padding-left:18px;margin:12px 0 20px}
 .modal li{margin:7px 0}
 #got{font-size:12px;font-weight:600;color:var(--accent);margin-top:5px}
-.rank{font:700 18px "Chakra Petch",sans-serif;color:var(--accent);margin:2px 0 10px}
 #copyBtn{background:none;color:var(--accent);border:1px solid var(--accent);margin-right:8px}
 .copyText{display:block;width:100%;margin:8px 0;font:13px Barlow,sans-serif;background:#0b0e12;color:var(--ink);border:1px solid var(--line);padding:6px}
 .modal .go{font:600 16px "Chakra Petch",sans-serif;color:#0b0e12;background:var(--accent);border:0;border-radius:3px;padding:11px 22px;cursor:pointer;min-height:44px}
@@ -209,9 +209,9 @@ button:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-
     <div id="aha" hidden role="status"><div class="kick">It clicks</div><b id="ahaT"></b><p id="ahaL"></p><div class="hint" id="ahaH"></div></div>
   </div>
   <div class="modal" id="outro" hidden><div class="card">
-    <div class="kick">Day 90</div>
+    <div class="kick">Day 90 · one of 8 endings</div>
     <h2 id="outroHead"></h2>
-    <p id="outroRank" class="rank"></p>
+    <p id="outroWhy"></p>
     <p id="outroStats"></p>
     <div id="outroChart"></div>
     <p id="outroArc"></p>
@@ -277,6 +277,20 @@ const SAMPLE = {
     { id: "wiki", name: "The wiki", district: 2, wrong: "rules", text: "Hundreds of pages, most of them last edited by people who have left. It tells you what exists out there. Whether it's still where the page says is another matter." }
   ],
   reorg: { name: "The reorg", day: 40, text: "Boxes are moving on the org chart. Ground you've already covered is going dark again behind it." },
+  disputes: [
+    { question: "Can you quote the morning number to a customer?", right: 1, cost: 3,
+      truth: "Late feeds keep arriving until about eleven. A customer was quoted the 9am number, and by noon it was out by a tenth.",
+      sides: [
+        { region: "front-door", claim: "Yes. The dashboard is the source of truth.", text: "Oh, and quote it to customers ALL you like! First thing, 9am, go for it! The dashboard is *the source of truth*. It says so on the mug they gave me." },
+        { region: "intake", claim: "Not before lunch. Late feeds are still arriving.", text: "One thing, quietly. Don't quote the dashboard to anyone *before lunch*. Some feeds are slow eaters. The morning number is always a bit short. Mia will tell you otherwise. Mia has a mug." }
+      ] },
+    { question: "Rule 47, the one about the goat. Can it be deleted?", right: 1, cost: 4,
+      truth: "Someone switched Rule 47 off in a test. Three partners' records stopped loading. The field Kenji buried has a twin that nobody buried.",
+      sides: [
+        { region: "graveyard", after: 2, claim: "Yes. The field it checks was removed years ago.", text: "And that goat rule of Priya's? *Dead weight.* The field it checks was removed in a migration. I buried it myself. Delete the rule. Heh heh. Nothing will happen." },
+        { region: "rules", claim: "No. Nobody knows what it does, so it stays.", text: "While you are here. Rule 47 *stays*. I do not know what it does. That is precisely why it stays. Kenji will tell you it is dead. Kenji thinks everything is dead." }
+      ] }
+  ],
   finds: [
     { name: "An abandoned dashboard", text: "Somebody built this with great care. The last visit was 400 days ago, and it was the person who built it." },
     { name: "A meeting with no owner", trap: "meeting", days: 2, text: "It recurs every Thursday. The person who set it up moved teams. Four people still turn up, because the other three do. Now it's five." },
@@ -473,6 +487,21 @@ function normalise(w) {
       if (f.quiz) checkQuiz(f.quiz, `Find "${f.name}"`);
     }
   });
+  w.disputes = Array.isArray(w.disputes) ? w.disputes : []; // two people tell you different things, and you choose who to work from
+  w.disputes.forEach((d, i) => {
+    const at = `Dispute ${i}`;
+    if (!d || !d.question || !d.truth) throw new Error(`${at} needs a "question" and a "truth".`);
+    if (!Array.isArray(d.sides) || d.sides.length !== 2) throw new Error(`${at} needs exactly two "sides".`);
+    d.sides.forEach(s => {
+      const r = s && w.regions.find(r => r.id === s.region);
+      if (!r) throw new Error(`${at} has a side with "region": "${s && s.region}", which is not a region id.`);
+      if (!s.text || !s.claim) throw new Error(`${at}: the side for "${s.region}" needs a "text" (what they say) and a "claim" (the short version).`);
+      s.after = Math.max(1, Math.min(r.layers.length, Math.round(+s.after || 1))); // they say it after this many of their lines
+    });
+    if (d.sides[0].region === d.sides[1].region) throw new Error(`${at} has the same person on both sides.`);
+    if (d.right !== 0 && d.right !== 1) throw new Error(`${at} needs "right": 0 or 1, the side that turns out to be true.`);
+    d.cost = Math.max(1, Math.min(7, Math.round(+d.cost || 3)));
+  });
   if (w.reorg) { // a storm that crosses the map and puts the fog back over ground you've covered
     const g = w.reorg === true ? {} : w.reorg, cl = (v, d, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v === undefined ? d : +v || d)));
     w.reorg = { name: g.name || "The reorg", text: g.text || "Things are being reshuffled.", day: cl(g.day, 40, 5, 80), days: cl(g.days, 25, 5, 60) };
@@ -484,8 +513,6 @@ function normalise(w) {
   w.collectLabel = (w.collect && String(w.collect.label || "").trim()) || "Collected";
   // A sidekick you can ask the way. It is always certain, and wrong every so often.
   w.sidekick = w.sidekick ? { name: String(w.sidekick.name || "your AI").trim(), wrongEvery: Math.max(2, Math.round(+w.sidekick.wrongEvery || 3)) } : null;
-  w.ranks = { certainWrong: "Confidently incorrect", complete: "Knows where everything is", unfinished: "Still finding the coffee machine", steady: "Getting there",
-    ...Object.fromEntries(Object.entries(w.ranks || {}).filter(([, v]) => typeof v === "string" && v.trim())) };
   w.itemById = Object.fromEntries(w.items.map(it => [it.id, it]));
   layout(w);
   // Play it through on the laid-out map, ignoring the calendar: every region can be walked to with the kit in hand, and every line said and
@@ -739,7 +766,8 @@ function start(world) {
         sighted: new Set(), climbed: new Set(), found: new Set(), fixed: {}, ghost: new Map(), up: false,
         items: new Set(), pending: [], linked: new Map(), asked: new Set(), checks: {}, path: [], goal: null, talkTo: null, snooze: null,
         moveAcc: 0, day: 1, walked: 0, fx: [], later: [], started: false, ended: false, finale: 0, compare: false,
-        unclear: new Set(), cleared: new Map(), aha: [], bets: [], hireRight: null, objective: null, got: new Set(), asks: 0, aiWrong: 0, rank: "" };
+        unclear: new Set(), cleared: new Map(), aha: [], bets: [], hireRight: null, objective: null,
+        claims: new Set(), sided: {}, worked: 0, got: new Set(), asks: 0, aiWrong: 0, endHead: "" }; // claims: "dispute:side" heard. sided: dispute to { side: 0, 1 or 2 for neither, day, out }
   // vis: what you can see right now. lastSeen, lastTalk, changed: region id to a day. unclear, cleared: "region-id:line"
   if (talk) { clearInterval(talk.timer); talk = null; }
   toastQ = []; $("toast").classList.remove("show");
@@ -856,6 +884,47 @@ function fixDoc(i, already) {
   const f = W.finds[i], who = byId[f.correctedBy].character.name;
   S.fixed[i] = S.day;
   later(() => toast(ICON.find, `${f.name} is out of date`, already ? `${who} already told you otherwise. You know better than the doc.` : `${who} put you right. It's corrected in your notebook.`));
+}
+
+// ---------- two stories ----------
+// Each side says its piece straight after one of their lines. Once you've heard both, you choose who to work from.
+// SETTLE_DAYS later the truth comes out: nothing lost if you chose right, a day if you held off, the dispute's cost if you chose wrong.
+const SETTLE_DAYS = 10;
+const claimPages = r => W.disputes.flatMap((d, i) => d.sides.map((s, k) => {
+  const key = i + ":" + k;
+  if (s.region !== r.id || S.claims.has(key) || (S.heard[r.id] || 0) < s.after) return null;
+  S.claims.add(key); return { claim: s };
+}).filter(Boolean));
+const sideOf = i => !S.sided[i] ? "" : S.sided[i].side === 2 ? "neither" : S.sided[i].side === W.disputes[i].right ? "right" : "wrong";
+function askSide(i) {
+  const d = W.disputes[i], [a, b] = d.sides.map(s => byId[s.region].character.name);
+  openDialog({ name: "Two stories", role: "You have to work from one of them", place: "", color: accent, hat: "none" }, [
+    { text: `${a} told you one thing. ${b} told you another. *They can't both be right*, and your work depends on which it is.` },
+    { choose: i }
+  ]);
+}
+function settle(i, quiet) {
+  const d = W.disputes[i], s = S.sided[i], how = sideOf(i), cost = how === "right" ? 0 : how === "neither" ? 1 : d.cost;
+  s.out = S.day; s.cost = quiet ? 0 : cost;
+  if (quiet) return;
+  const r = byId[d.sides[d.right].region], other = byId[d.sides[1 - d.right].region].character.name; // the person who was right comes and tells you
+  openDialog({ name: r.character.name, role: "Came to find you", place: "", color: r.color, hat: r.character.hat }, [
+    { text: `About that question. ${d.question}` },
+    { text: d.truth },
+    { text: how === "right" ? "You went with what I told you. Good. *Nothing needs redoing.*" : how === "neither" ? "You held off, so there's only *1 day* of catching up. Next time, ask who'd actually know."
+      : `You built on what ${other} said, didn't you? That's *${cost} days* of redoing it. Next time, ask who'd actually know.` }
+  ]);
+  if (cost) { S.fx.push({ kind: "float", text: `+${cost} day${cost > 1 ? "s" : ""}`, x: S.x, y: S.y, t0: performance.now() }); advanceDays(cost); }
+  renderPanel();
+}
+// Called between conversations. True if it opened one or moved the clock.
+function stories() {
+  if (S.ended) return false;
+  const ask = W.disputes.findIndex((d, i) => !S.sided[i] && S.claims.has(i + ":0") && S.claims.has(i + ":1"));
+  if (ask >= 0) return askSide(ask), true;
+  const due = W.disputes.findIndex((d, i) => S.sided[i] && !S.sided[i].out && S.day >= S.sided[i].day + SETTLE_DAYS);
+  if (due >= 0) return settle(due), true;
+  return false;
 }
 
 // Where the reorg is on a given day: [x, y, radius] in tiles, or null. It comes in on the side you started from, over the ground you covered first, and crosses to the far side.
@@ -1104,7 +1173,7 @@ function linePage(r) {
 function nextPage() {
   if (talk.typing) return finishTyping();
   const cur = talk.pages[talk.i];
-  if (cur && cur.quiz && !cur.answered) return;
+  if (cur && (cur.quiz || cur.choose !== undefined) && !cur.answered) return;
   let p = talk.pages[++talk.i];
   if (!p && talk.gen && !talk.stop) {
     p = talk.gen();
@@ -1115,6 +1184,7 @@ function nextPage() {
   if (p.layer !== undefined) {
     const r = talk.r, l = r.layers[p.layer], mum = !lands(l);
     S.heard[r.id] = p.layer + 1; S.met.add(r.id);
+    talk.pages.splice(talk.i + 1, 0, ...claimPages(r));
     if (mum) { // said, but it doesn't land yet. They still point you places and sort out access.
       S.unclear.add(r.id + ":" + p.layer);
       l.after.filter(id => !S.met.has(id)).forEach(reveal);
@@ -1132,15 +1202,20 @@ function nextPage() {
     S.changed[r.id] = S.day;
     S.fx.push({ kind: "float", text: `+${LINE_DAYS} days`, x: S.x, y: S.y, t0: performance.now() }); advanceDays(LINE_DAYS);
     type(r.changed.text);
+  } else if (p.claim) type(p.claim.text);
+  else if (p.choose !== undefined) {
+    type(W.disputes[p.choose].question);
+    p.order = [0, 1, 2]; p.sure = 1; // sure is set so number keys go straight to the choice
+    showOpts(p);
   } else if (p.quiz) {
     type((p.lead || "") + p.quiz.q);
     p.order = shuffle(p.quiz.options.map((_, j) => j)); // shuffled so the right answer isn't always where the LLM put it
     showOpts(p);
   } else type(p.text);
-  $("tag").hidden = !p.mum && !p.change;
-  $("tag").textContent = p.change ? "changed while you were away" : "didn't quite follow"; $("tag").classList.toggle("ok", !!p.change);
+  $("tag").hidden = !p.mum && !p.change && !p.claim;
+  $("tag").textContent = p.claim ? "one side of a story" : p.change ? "changed while you were away" : "didn't quite follow"; $("tag").classList.toggle("ok", !!p.change);
   const more = talk.i < talk.pages.length - 1 || (talk.gen && !talk.stop);
-  if (!p.quiz) $("hint").textContent = more ? "Space or click to continue" : "Space or click to finish";
+  if (!p.quiz && p.choose === undefined) $("hint").textContent = more ? "Space or click to continue" : "Space or click to finish";
   renderPanel();
 }
 
@@ -1152,6 +1227,11 @@ const BET = { // what they say to: certain and wrong, guessing and right
   hire: ["Oh. You sounded so sure!", "You didn't sound very sure!"]
 };
 function showOpts(p) {
+  if (p.choose !== undefined) {
+    const d = W.disputes[p.choose];
+    $("opts").innerHTML = d.sides.map((s, k) => `<button data-j="${k}">${k + 1}. <b>${esc(byId[s.region].character.name)}:</b> ${esc(s.claim)}</button>`).join("") + `<button data-j="2">3. Neither yet. Hold off until it's clearer.</button>`;
+    return $("hint").textContent = "Who do you work from? (1-3)";
+  }
   const bet = p.sure === undefined;
   $("opts").innerHTML = bet ? `<div class="bet"><span>How sure are you?</span>${SURE.map((s, n) => `<button data-s="${n}">${n + 1}. ${s}</button>`).join("")}</div>`
     : `<div class="sure">You said: <b>${SURE[p.sure]}</b></div>` + p.order.map((j, n) => `<button data-j="${j}">${n + 1}. ${esc(p.quiz.options[j])}</button>`).join("");
@@ -1168,6 +1248,7 @@ const pick = j => { if (performance.now() - (talk.pages[talk.i].betAt || 0) > 35
 
 function answer(j) {
   const p = talk.pages[talk.i];
+  if (p.choose !== undefined) return chooseSide(p, j);
   if (!p.quiz || p.answered || j === undefined) return;
   finishTyping();
   if (p.sure === undefined) { p.sure = 1; showOpts(p); }
@@ -1184,6 +1265,17 @@ function answer(j) {
   else if (say) next.unshift({ text: say });
   talk.pages.splice(talk.i + 1, 0, ...next);
   $("hint").textContent = (right ? "Right. " : "Not quite. ") + "Space or click to continue";
+}
+
+function chooseSide(p, j) {
+  if (p.answered || ![0, 1, 2].includes(j)) return;
+  finishTyping();
+  p.answered = true;
+  S.sided[p.choose] = { side: j, day: S.day };
+  $("opts").querySelectorAll("button").forEach(b => { b.disabled = true; if (+b.dataset.j === j) b.classList.add("picked"); });
+  talk.pages.splice(talk.i + 1, 0, { text: j === 2 ? "You'll work around it for now. That's slower, but nothing gets built on a guess."
+    : `You'll work from what ${byId[W.disputes[p.choose].sides[j].region].character.name} said. You'll find out soon enough whether it holds.` });
+  $("hint").textContent = "Space or click to continue";
 }
 
 // *word* in a line is shown highlighted. Words between \x01 marks are ones you couldn't follow.
@@ -1262,6 +1354,7 @@ function runCheckin(d) {
 }
 
 function runFinal() {
+  W.disputes.forEach((d, i) => S.sided[i] && !S.sided[i].out && settle(i, true)); // too late to cost you anything, but the ending still counts it
   S.ended = true; S.compare = true;
   openDialog(managerSp(), [
     { text: "Day 90. Here's your map now, next to a veteran's." },
@@ -1288,9 +1381,10 @@ function finale() {
     if (W.collectAll.length) parts.push(`You found ${S.got.size} of ${W.collectAll.length} ${lc1(W.collectLabel)}.`);
     if (W.sidekick && S.asks) parts.push(`You asked ${W.sidekick.name} the way ${S.asks} time${S.asks > 1 ? "s" : ""}. It was confidently wrong ${S.aiWrong} of them.`);
     if (S.hireRight !== null) parts.push(S.hireRight ? "And you could answer the new starter's question." : "The new starter's question stumped you. Fair enough, it took the others years.");
-    $("outroHead").textContent = linesPct() >= 50 ? "You can see the shape of it now." : "Most of it is still dark.";
+    const [head, why] = ending();
+    $("outroHead").textContent = head; $("outroWhy").textContent = why;
     $("outroStats").textContent = parts.join(" ");
-    S.rank = rank(); $("outroRank").textContent = `Rank: ${S.rank}`;
+    S.endHead = head;
     $("copyBtn").textContent = "Copy your result"; document.querySelectorAll(".copyText").forEach(e => e.remove());
     $("outroChart").innerHTML = betChart(S.bets); $("outroArc").textContent = arc(S.bets);
     $("outroEpi").textContent = W.epilogue; $("outroEpi").hidden = !W.epilogue;
@@ -1299,14 +1393,22 @@ function finale() {
   }, 3800);
 }
 
-// A title for the end card: certain and wrong beats everything, then finding it all, then running out of road.
-function rank() {
-  const R = W.ranks, cert = S.bets.filter(b => b.sure === 2);
-  if (cert.length >= 3 && 2 * cert.filter(b => !b.right).length >= cert.length) return R.certainWrong;
-  if (W.collectAll.length ? S.got.size === W.collectAll.length : linesPct() === 100) return R.complete;
-  return linesPct() < 50 ? R.unfinished : R.steady;
+// How it went for you. The first that fits, so the order is the priority. ENDINGS is how many there are.
+const ENDINGS = 8;
+function ending() {
+  const lines = linesPct(), sides = W.disputes.map((d, i) => sideOf(i)), n = k => sides.filter(s => s === k).length;
+  const sureWrong = S.bets.filter(b => b.sure === 2 && !b.right).length, names = k => W.disputes.map((d, i) => sides[i] === k ? byId[d.sides[S.sided[i].side].region].character.name : "").filter(Boolean);
+  const lost = Object.values(S.sided).reduce((a, s) => a + (s.cost || 0), 0);
+  if (lines < 50 && S.worked >= 4) return ["You kept your head down.", `You spent ${S.worked} weeks getting on with the job and let the place stay dark. The work got done. You still have to ask where everything is.`];
+  if (lines < 50) return ["Most of it is still dark.", "Ninety days went by and most people here never got to tell you what they know."];
+  if (sureWrong >= 3) return ["Sure of yourself.", `You said you were certain ${sureWrong} times and were wrong each time. The confidence arrived before the knowledge did.`];
+  if (n("wrong") && n("wrong") >= n("right")) return ["You backed the wrong story.", `You took ${names("wrong").join(" and ")}'s word for it${lost ? ` and lost ${lost} days redoing the work` : ""}. Now you ask who would actually know before you believe anyone.`];
+  if (n("neither") && !n("right")) return ["You kept your options open.", "People disagreed and you wouldn't pick a side. Nothing went badly wrong. Nothing got decided either."];
+  if (n("right") && S.met.size === W.regions.length && lines >= 90) return ["People have started asking you.", `You heard nearly everything. When people disagreed you backed ${names("right").join(" and ")}, who turned out to be right.`];
+  if (areaPct() >= 40) return ["You went and looked for yourself.", `You uncovered ${areaPct()}% of the map, more than most people bother to. You know where things are, which is not the same as knowing why.`];
+  return ["You can see the shape of it now.", "You know who to ask, and some of what they'd say."];
 }
-const resultText = () => `${W.title || "Fog map"}: ${S.rank}. ${W.collectAll.length ? `Found ${S.got.size} of ${W.collectAll.length} ${lc1(W.collectLabel)}, and heard` : "Heard"} ${linesPct()}% of it by Day ${S.day}.` +
+const resultText = () => `${W.title || "Fog map"}: ${S.endHead} ${W.collectAll.length ? `Found ${S.got.size} of ${W.collectAll.length} ${lc1(W.collectLabel)}, and heard` : "Heard"} ${linesPct()}% of it by Day ${S.day}.` +
   (W.sidekick && S.aiWrong ? ` My AI sidekick was confidently wrong ${S.aiWrong} time${S.aiWrong > 1 ? "s" : ""}.` : "");
 
 // Every answer you gave: how sure you said you were, by month, and whether you were right.
@@ -1376,6 +1478,7 @@ function tick(dt) {
   if (!S.started || talk || S.finale || S.aha.length || !$("book").hidden) return; // the Notebook stops the clock
   if (S.day >= DAYS && !S.ended) return runFinal();
   for (const d of CHECKINS) if (S.day >= d && !S.checks[d]) return runCheckin(d);
+  if (stories()) return;
   S.moveAcc += dt;
   let dx = 0, dy = 0;
   if (keys.has("ArrowLeft") || keys.has("a")) dx = -1;
@@ -1686,7 +1789,7 @@ function draw(t, dt) {
   W.regions.forEach((r, i) => tall(r, r.landmark, r.x + r.w - 1, r.y + 0.4, seenR[i] || !!S.finale)); // back corner, clear of the person in the middle
   W.lookouts.forEach(l => tall(l, "lookout", l.cx + 0.5, l.cy + 1, peek || !!S.finale || !!S.seen[l.cy * Wd + l.cx]));
 
-  W.finds.forEach((f, i) => f.trap === "meeting" && S.found.has(i) && (S.seen[f.y * Wd + f.x] || S.finale) && inView(f.x, f.y, 2) && label(f.name, X(f.x - 1), Y(f.y + 1.3) - 9 * sp * 1.5 - 6, "#c9d1da")); // a meeting you now know to avoid
+  W.finds.forEach((f, i) => f.trap === "meeting" && S.found.has(i) && (S.seen[f.y * Wd + f.x] || S.finale) && inView(f.x, f.y, 2) && !(Math.abs(S.y - f.y + 0.5) <= 2 && S.x >= f.x - 2 && S.x <= f.x + (f.name.length * 8 + 10) / ts) && label(f.name, X(f.x - 1), Y(f.y + 1.3) - 9 * sp * 1.5 - 6, "#c9d1da")); // a meeting you now know to avoid. The name steps aside while you stand where it would be drawn
   // The reorg: a slow whirl of org-chart boxes. What it passes over goes dark again.
   const storm = S.started && !S.finale && stormAt(S.day);
   if (storm) {
@@ -1869,6 +1972,14 @@ function renderPanel() {
     [...S.found].map(i => { const f = W.finds[i], fx = S.fixed[i];
       return `<div class="region"><h3>${esc(f.name)}</h3><p style="margin-left:0">${fx ? `<s>${rich(f.text)}</s> <span class="tag">out of date</span>` : rich(f.text)}${f.trap === "meeting" ? ` <span class="tag">cost you ${f.days} day${f.days > 1 ? "s" : ""}</span>` : ""}</p>${
         fx ? `<p style="margin-left:0">${rich(f.correction)} <span class="tag ok">${esc(byId[f.correctedBy].character.name)} put you right · Day ${fx}</span></p>` : ""}</div>`; }).join("");
+  const told = W.disputes.map((d, i) => [d, i]).filter(([d, i]) => S.claims.has(i + ":0") || S.claims.has(i + ":1"));
+  if (told.length) $("journal").innerHTML += `<div class="kick">Two stories</div>` + told.map(([d, i]) => {
+    const s = S.sided[i], how = sideOf(i);
+    return `<div class="region"><h3>${esc(d.question)}</h3>` + d.sides.map((x, k) => !S.claims.has(i + ":" + k) ? "" : `<p style="margin-left:0"><b>${esc(byId[x.region].character.name)}:</b> ${esc(x.claim)}${
+      s && s.side === k ? ` <span class="tag${s.out ? how === "right" ? " ok" : "" : " ok"}">you went with this${s.out ? how === "right" ? " · it held" : " · it was wrong" : ""}</span>` : ""}</p>`).join("") +
+      (s && s.side === 2 ? `<p style="margin-left:0"><span class="tag">you held off</span></p>` : "") +
+      (s && s.out ? `<p style="margin-left:0">${rich(d.truth)} <span class="tag ok">came out Day ${s.out}${s.cost ? ` · cost you ${s.cost} day${s.cost > 1 ? "s" : ""}` : ""}</span></p>` : `<div class="note">${s ? "You'll find out whether it holds." : "You've only heard one side so far."}</div>`) + `</div>`;
+  }).join("");
   const fresh = noted() - (S.bookSeen || 0);
   $("bookNew").hidden = fresh <= 0; $("bookNew").textContent = fresh > 0 ? "+" + fresh : "";
   if (!$("book").hidden) drawWeb();
@@ -1876,7 +1987,7 @@ function renderPanel() {
 
 // ---------- notebook screen ----------
 let webSel = null, webNodes = [];
-const noted = () => Object.values(S.heard).reduce((a, n) => a + n, 0) + S.cleared.size + Object.keys(S.changed).length + S.found.size + Object.keys(S.fixed).length; // everything the Notebook holds
+const noted = () => Object.values(S.heard).reduce((a, n) => a + n, 0) + S.cleared.size + Object.keys(S.changed).length + S.found.size + Object.keys(S.fixed).length + S.claims.size + Object.values(S.sided).filter(s => s.out).length; // everything the Notebook holds
 function openBook(on) {
   if (on && (!S.started || talk || S.aha.length || S.finale && $("outro").hidden)) return;
   $("book").hidden = !on; $("menu").open = false; keys.clear();
@@ -1975,7 +2086,7 @@ $("copyBtn").onclick = () => { // the clipboard can be refused (a sandboxed fram
 };
 $("work").onclick = () => {
   if (talk || !S.started || S.ended) return;
-  advanceDays(WORK_DAYS);
+  advanceDays(WORK_DAYS); S.worked++;
   S.fx.push({ kind: "float", text: `+${WORK_DAYS} days`, x: S.x, y: S.y, t0: performance.now() });
   toast(ICON.day, "A week of ordinary work", `It's Day ${S.day}.`, "work");
 };
