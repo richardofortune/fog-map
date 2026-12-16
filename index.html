@@ -1443,7 +1443,7 @@ const ART = {
     ".....owWo....", ".....owWo....", ".....owWo....", ".....owWo....", "....oowWoo...", "....oooooo..."],
   lookout: ["......oy.....", "......oyy....", "......o......", "....ooooo....", "...owwwwwo...", "..ooooooooo..", "..ow.....Wo..", "..ow.....Wo..", "..ooooooooo..", "..owwwwwWWo..", "..ooooooooo..",
     "...ow...Wo...", "...owoooWo...", "...ow...Wo...", "...owoooWo...", "...ow...Wo...", "...owoooWo...", "..oow...Woo..", "..oowoooWoo..", "..ooo...ooo.."],
-  meeting: ["..o...o..", ".oSo.oSo.", "ooooooooo", "okkkkkkko", "ooooooooo", ".ow...wo.", ".oSo.oSo.", "..o...o.."],
+  meeting: [".ooo.ooo.ooo.", ".oWo.oWo.oWo.", "ooooooooooooo", "okkkkkkkkkkko", "okykkkkkkkyko", "okkkkkkkkkkko", "ooooooooooooo", ".owo.owo.owo.", ".ooo.ooo.ooo."], // a table, six chairs, two cold coffees
   find: [".ooooo.", ".okkko.", ".okyko.", ".okkko.", ".okyko.", ".okkko.", ".ooooo."]
 };
 const ARTCOL = { o: "#14171c", s: "#a39c8e", S: "#6f695e", w: "#9b7646", W: "#5e4528", k: "#eceae0", g: "#4f8a3c", G: "#2f5f2a" };
@@ -1576,7 +1576,7 @@ function draw(t, dt) {
     const got = S.found.has(i), mtg = f.trap === "meeting"; // a meeting can't be seen until it has had you. After that it's marked
     if (got !== mtg || !inView(f.x, f.y, 1)) return;
     const fx_ = X(f.x + 0.5), fy = Y(f.y + 0.85);
-    if (mtg) return sprite(cx, fx_, fy, Math.max(1, Math.round(sp * dpr * 0.75)) / dpr, ART.meeting, "#8a95a1");
+    if (mtg) return sprite(cx, fx_, Y(f.y + 1.3), sp * 1.5, ART.meeting, "#8a95a1");
     cx.fillStyle = "rgba(0,0,0,.4)"; cx.beginPath(); cx.ellipse(fx_, fy, 10 * k, 3 * k, 0, 0, Math.PI * 2); cx.fill();
     sprite(cx, fx_, fy - (REDUCED ? 0 : Math.round(Math.abs(Math.sin(t / 500 + i)) * 2) * sp), Math.max(1, Math.round(sp * dpr * 0.75)) / dpr, ART.find, accent);
   });
@@ -1614,6 +1614,7 @@ function draw(t, dt) {
   W.regions.forEach((r, i) => tall(r, r.landmark, r.x + r.w - 1, r.y + 0.4, seenR[i] || !!S.finale)); // back corner, clear of the person in the middle
   W.lookouts.forEach(l => tall(l, "lookout", l.cx + 0.5, l.cy + 1, peek || !!S.finale || !!S.seen[l.cy * Wd + l.cx]));
 
+  W.finds.forEach((f, i) => f.trap === "meeting" && S.found.has(i) && (S.seen[f.y * Wd + f.x] || S.finale) && inView(f.x, f.y, 2) && label(f.name, X(f.x - 1), Y(f.y + 1.3) - 9 * sp * 1.5 - 6, "#c9d1da")); // a meeting you now know to avoid
   // The reorg: a slow whirl of org-chart boxes. What it passes over goes dark again.
   const storm = S.started && !S.finale && stormAt(S.day);
   if (storm) {
