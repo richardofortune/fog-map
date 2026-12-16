@@ -72,6 +72,12 @@ Open `index.html` in a browser, or play it at <https://richardofortune.github.io
 - Every question first asks how sure you are: Guessing, Fairly sure or Certain. Then you answer.
 - The Day 90 card charts how sure you said you were in each month against whether you were right, with one sentence on how that changed.
 
+### Collecting, the sidekick and your rank
+
+- A map can scatter things to collect on its lines and finds. A counter under the day bar shows how many you have, and the Notebook lists them.
+- A map can give you a sidekick. "Ask" (or H) points the way to your goal, always with total confidence. Every so often it points somewhere else. The Day 90 card says how often it was wrong.
+- The Day 90 card gives you a rank, and Copy your result puts a line about your game on the clipboard to paste anywhere.
+
 ## Map format
 
 This example is a complete map that loads.
@@ -145,6 +151,7 @@ Lines:
 - `reveals`: region ids that light up when the line is said.
 - `grants`: item ids handed over with the line.
 - `days`: how many days the line takes, 0 to 30. Defaults to 3.
+- `collect`: optional. A short string, the thing the player collects when the line is said, understood or not.
 - `quiz`: `q`, two or more `options`, and `answer` as the index of the right option, counting from 0. Options are shuffled on screen. Quizzes on earlier lines provide the question asked before the last line, and the check-in questions.
 
 Everything else:
@@ -153,6 +160,9 @@ Everything else:
 - `lookouts`: each needs an `id` (not a region's), a `name` and a `text`. `district` is 1, 2 or 3 and defaults to 1. `wrong` is the id of a region in that district, drawn in the wrong spot until the player finds it.
 - `finds`: each needs a `name` and a `text`. A find with `"trap": "meeting"` costs `days` (1 to 7, default 2) the first time the player walks into it. A find with `"trap": "doc"` needs `correctedBy` (a region id) and a `correction`, and may have a `quiz`.
 - `epilogue`: optional. One or two sentences shown on the Day 90 card, after the fog lifts.
+- `collect`: optional. `{ "label": "Names of the API" }` names the counter. The things to collect are the `collect` strings on lines and finds: a find with `"collect": "..."` hands it over when walked onto. Each distinct string counts once. With none, there is no counter.
+- `sidekick`: optional. `{ "name": "your AI", "wrongEvery": 3 }`. Adds an "Ask your AI" button. Every `wrongEvery`th answer (at least 2, default 3) points to another place the player knows about.
+- `ranks`: optional. Renames the four ranks on the Day 90 card: `certainWrong` (at least 3 Certain answers, half or more wrong; beats the rest), `complete` (everything collected, or every line heard if there's nothing to collect), `unfinished` (under half the lines heard) and `steady` (anything else).
 - `reorg`: optional. `{ "name", "text", "day", "days" }`. `day` is when it starts (default 40) and `days` is how long it takes to cross (default 25). Leave it out for no reorg.
 - The game places lookouts and finds itself, on ground you can reach with no kit.
 - `manager` runs the check-ins. `newHire` has a `name` and a `question` in the same shape as a `quiz`, asked on Day 90.
