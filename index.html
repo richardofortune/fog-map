@@ -832,12 +832,12 @@ function fixDoc(i, already) {
   later(() => toast(ICON.find, `${f.name} is out of date`, already ? `${who} already told you otherwise. You know better than the doc.` : `${who} put you right. It's corrected in your notebook.`));
 }
 
-// Where the reorg is on a given day: [x, y, radius] in tiles, or null. It comes in from the far side and crosses to where you started.
+// Where the reorg is on a given day: [x, y, radius] in tiles, or null. It comes in on the side you started from, over the ground you covered first, and crosses to the far side.
 function stormAt(day) {
   const g = W.reorg, p = g ? (day - g.day) / g.days : -1;
   if (p < 0 || p > 1) return null;
   const R = Math.max(6, Math.round(W.width * 0.1)), cy = W.regions.reduce((a, r) => a + r.cy, 0) / W.regions.length, back = W.sx > W.width / 2;
-  return [back ? -R + p * (W.width + 2 * R) : W.width + R - p * (W.width + 2 * R), cy + (p - 0.5) * W.height * 0.3, R];
+  return [back ? W.width + R - p * (W.width + 2 * R) : -R + p * (W.width + 2 * R), cy + (p - 0.5) * W.height * 0.3, R];
 }
 function reorg(day) {
   const g = W.reorg, st = stormAt(day);
