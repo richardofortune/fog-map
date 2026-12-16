@@ -1734,7 +1734,7 @@ function draw(t, dt) {
   W.regions.forEach((r, i) => tall(r, r.landmark, r.x + r.w - 1, r.y + 0.4, seenR[i] || !!S.finale)); // back corner, clear of the person in the middle
   W.lookouts.forEach(l => tall(l, "lookout", l.cx + 0.5, l.cy + 1, peek || !!S.finale || !!S.seen[l.cy * Wd + l.cx]));
 
-  W.finds.forEach((f, i) => f.trap === "meeting" && S.found.has(i) && (S.seen[f.y * Wd + f.x] || S.finale) && inView(f.x, f.y, 2) && label(f.name, X(f.x - 1), Y(f.y + 1.3) - 9 * sp * 1.5 - 6, "#c9d1da")); // a meeting you now know to avoid
+  W.finds.forEach((f, i) => f.trap === "meeting" && S.found.has(i) && (S.seen[f.y * Wd + f.x] || S.finale) && inView(f.x, f.y, 2) && !(Math.abs(S.y - f.y + 0.5) <= 2 && S.x >= f.x - 2 && S.x <= f.x + (f.name.length * 8 + 10) / ts) && label(f.name, X(f.x - 1), Y(f.y + 1.3) - 9 * sp * 1.5 - 6, "#c9d1da")); // a meeting you now know to avoid. The name steps aside while you stand where it would be drawn
   // The reorg: a slow whirl of org-chart boxes. What it passes over goes dark again.
   const storm = S.started && !S.finale && stormAt(S.day);
   if (storm) {
