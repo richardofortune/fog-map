@@ -546,6 +546,7 @@ async function testStories() {
       out.sided = S.sided[0] && S.sided[0].side; out.again = stories();
       const day = S.day; advanceDays(9); out.tooSoon = stories();
       advanceDays(1); const before = S.day; out.settled = stories(); out.cost = S.day - before; out.want = d.cost;
+      out.teller = talk && talk.sp.name; out.rightName = byId[d.sides[d.right].region].character.name; out.said = talk ? talk.pages.map(p => p.text).join(" ") : ""; out.truth = d.truth;
       renderPanel(); out.book = document.getElementById("journal").textContent; out.how = sideOf(0);
       return out;
     }, side);
@@ -556,9 +557,10 @@ async function testStories() {
   t.check(r.opts === 3 && r.blocked, "the choice does not offer both sides and holding off, or can be skipped");
   t.check(r.how === "right" && !r.again && !r.tooSoon && r.settled && r.cost === 0, `choosing right: again ${r.again}, too soon ${r.tooSoon}, settled ${r.settled}, cost ${r.cost}`);
   t.check(/Two stories/.test(r.book) && /it held/.test(r.book) && /came out Day/.test(r.book), "the Notebook does not show the two stories and how it came out");
-  await until("document.getElementById('toast').classList.contains('show')", 3000, "the truth to show").catch(() => t.check(false, "nothing told you who was right"));
-  await sleep(400); await shot("stories-truth");
+  t.check(r.teller === r.rightName && r.said.includes(r.truth) && /Nothing needs redoing/.test(r.said), `the person who was right (${r.rightName}) did not come and tell you: ${r.teller} said "${r.said}"`);
+  await ev("finishTyping(), nextPage(), finishTyping()"); await sleep(400); await shot("stories-truth");
   r = await run("wrong");
+  t.check(/days\* of redoing/.test(r.said), `choosing wrong, they said "${r.said}"`);
   t.check(r.how === "wrong" && r.cost === r.want && /it was wrong/.test(r.book) && /cost you/.test(r.book), `choosing wrong cost ${r.cost} days, not ${r.want}`);
   r = await run("neither");
   t.check(r.how === "neither" && r.cost === 1 && /held off/.test(r.book), `holding off cost ${r.cost} days, not 1`);

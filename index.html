@@ -889,8 +889,13 @@ function settle(i, quiet) {
   const d = W.disputes[i], s = S.sided[i], how = sideOf(i), cost = how === "right" ? 0 : how === "neither" ? 1 : d.cost;
   s.out = S.day; s.cost = quiet ? 0 : cost;
   if (quiet) return;
-  toast(ICON.look, `${byId[d.sides[d.right].region].character.name} was right`, d.truth + " " + (how === "right" ? "You'd worked from the right story, so nothing needs redoing."
-    : how === "neither" ? "You'd held off, so it was only *1 day* of catching up." : `You'd built on the other story. Redoing it cost you *${cost} days*.`), null, true);
+  const r = byId[d.sides[d.right].region], other = byId[d.sides[1 - d.right].region].character.name; // the person who was right comes and tells you
+  openDialog({ name: r.character.name, role: "Came to find you", place: "", color: r.color, hat: r.character.hat }, [
+    { text: `About that question. ${d.question}` },
+    { text: d.truth },
+    { text: how === "right" ? "You went with what I told you. Good. *Nothing needs redoing.*" : how === "neither" ? "You held off, so there's only *1 day* of catching up. Next time, ask who'd actually know."
+      : `You built on what ${other} said, didn't you? That's *${cost} days* of redoing it. Next time, ask who'd actually know.` }
+  ]);
   if (cost) { S.fx.push({ kind: "float", text: `+${cost} day${cost > 1 ? "s" : ""}`, x: S.x, y: S.y, t0: performance.now() }); advanceDays(cost); }
   renderPanel();
 }
