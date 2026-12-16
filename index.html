@@ -121,6 +121,9 @@ kbd{font-size:12px;font-weight:600;color:var(--dim);border:1px solid #3a434e;bor
 #toast svg{width:28px;height:28px;color:var(--accent);flex:none}
 #toast b{display:block;font-family:"Chakra Petch",sans-serif;font-size:15px}
 #toast span{font-size:13px;color:var(--dim)}
+#toast.read{align-items:flex-start;width:min(480px,calc(100% - 48px))}
+#toast.read span{font-size:14px;color:var(--ink)}
+#toast em{font-style:normal;color:var(--accent);font-weight:600}
 .modal{position:fixed;inset:0;display:grid;place-items:center;background:#000c;z-index:6;padding:16px}
 .modal[hidden]{display:none}
 .modal .card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:0;padding:26px;max-width:540px;width:100%}
@@ -816,11 +819,11 @@ function go(x, y) {
     S.found.add(i);
     if (f.trap === "meeting") { // you didn't see it coming. You will next time, which is why it only gets you once
       S.fx.push({ kind: "float", text: `+${f.days} day${f.days > 1 ? "s" : ""}`, x: S.x, y: S.y, t0: performance.now() });
-      toast(ICON.day, f.name, `You sat through it. ${f.days} day${f.days > 1 ? "s" : ""} gone. You'll know to decline next time.`);
+      toast(ICON.day, f.name, `${f.text} That cost you *${f.days} day${f.days > 1 ? "s" : ""}*. You'll know to decline next time.`, null, true);
       S.path = []; S.goal = null;
       advanceDays(f.days);
     } else if (f.trap === "doc" && S.met.has(f.correctedBy)) fixDoc(i, true);
-    else toast(ICON.find, f.name, "Noted in your notebook.");
+    else toast(ICON.find, f.name, f.text, null, true); // read it where you found it. It's in the Notebook too
     renderPanel();
   });
   if (++S.walked % WALK_TILES_PER_DAY === 0) advanceDays(1);
@@ -899,9 +902,10 @@ function pathTo(tx, ty) {
 
 // ---------- effects ----------
 let toastQ = [], toastBusy = false, toastNow = null;
-function toast(icon, title, text, key) {
+// read: something to read, not a notice. It shows its highlights and stays up long enough to get through.
+function toast(icon, title, text, key, read) {
   if (key && (toastBusy === key || toastQ.some(t => t.key === key))) return;
-  toastQ.push({ icon, title, text, key });
+  toastQ.push({ icon, title, text, key, read });
   if (!toastBusy) nextToast();
 }
 function nextToast() {
@@ -909,9 +913,10 @@ function nextToast() {
   const t = toastNow = toastQ.shift(), el = $("toast");
   if (!t) { toastBusy = false; el.classList.remove("show"); return; }
   toastBusy = t.key || true;
-  el.innerHTML = `${t.icon}<div><b>${esc(t.title)}</b><span>${esc(t.text)}</span></div>`;
+  el.innerHTML = `${t.icon}<div><b>${esc(t.title)}</b><span>${t.read ? rich(t.text) : esc(t.text)}</span></div>`;
+  el.classList.toggle("read", !!t.read);
   el.classList.add("show");
-  setTimeout(() => { el.classList.remove("show"); setTimeout(nextToast, 300); }, 3400);
+  setTimeout(() => { el.classList.remove("show"); setTimeout(nextToast, 300); }, t.read ? Math.min(11000, 2600 + t.text.length * 45) : 3400);
 }
 
 // Feedback that belongs on the map waits until the conversation box is gone.

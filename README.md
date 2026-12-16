@@ -44,7 +44,7 @@ Open `index.html` in a browser, or play it at <https://richardofortune.github.io
 - When someone mentions another place, that place lights up dimly on the map, with its person visible.
 - A lookout is a document you've been pointed at, like the wiki or the org chart, drawn as a tower. Climbing it shows the outline and name of every place in its district, on the map and the minimap, without lifting the fog over them. One lookout can be out of date: it shows a place in the wrong spot until you find the real one.
 - The game remembers the last day you saw each place. After 30 days unseen, the place loses its colour, and its label on the map, the minimap and in the Notebook reads "as of Day 12" until you see it again. A check-in names the places that have gone stale.
-- Small finds lie between places. Walk onto one and it goes in the Notebook under "Found along the way". Finds cost no days.
+- Small finds lie between places. Walk onto one and its text shows at the top of the map for a few seconds. It also goes in the Notebook under "Found along the way". Finds cost no days.
 - Some finds are traps. A meeting can't be seen until you walk into it. It costs a day or two, once, and is marked on the map afterwards. An out-of-date doc looks like any other find and goes in the Notebook as if it were true. Talk to the person who knows and it gets struck out and corrected. If you'd already met them, it doesn't fool you. A doc can carry a question, which your manager may ask at a check-in.
 - If the map has a reorg, it starts on its day and crosses the map over a few weeks. The fog comes back over open ground it passes. The places and people stay where they were.
 
