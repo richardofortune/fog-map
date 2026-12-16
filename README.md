@@ -152,6 +152,7 @@ Everything else:
 - `items`: each needs an `id`, a `name`, a `kind` (`tool`, `vehicle` or `bridge`) and `crosses` (`water`, `mountains` or `thicket`). `delay` is the days between being handed it and it arriving, 0 to 60. Defaults to 0.
 - `lookouts`: each needs an `id` (not a region's), a `name` and a `text`. `district` is 1, 2 or 3 and defaults to 1. `wrong` is the id of a region in that district, drawn in the wrong spot until the player finds it.
 - `finds`: each needs a `name` and a `text`. A find with `"trap": "meeting"` costs `days` (1 to 7, default 2) the first time the player walks into it. A find with `"trap": "doc"` needs `correctedBy` (a region id) and a `correction`, and may have a `quiz`.
+- `epilogue`: optional. One or two sentences shown on the Day 90 card, after the fog lifts.
 - `reorg`: optional. `{ "name", "text", "day", "days" }`. `day` is when it starts (default 40) and `days` is how long it takes to cross (default 25). Leave it out for no reorg.
 - The game places lookouts and finds itself, on ground you can reach with no kit.
 - `manager` runs the check-ins. `newHire` has a `name` and a `question` in the same shape as a `quiz`, asked on Day 90.

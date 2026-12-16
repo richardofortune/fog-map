@@ -206,6 +206,7 @@ button:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-
     <p id="outroStats"></p>
     <div id="outroChart"></div>
     <p id="outroArc"></p>
+    <p id="outroEpi" hidden></p>
     <p class="note">Ninety days ago this was a dashboard and a lot of dark. The lines on the map are the connections you made. The dotted ones are still out there. The people you met have had years.</p>
     <button class="go" id="againBtn">Start again</button>
   </div></div>
@@ -240,7 +241,7 @@ button:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-
     <li>It's Day 1 of your new job. Almost everything is in fog.</li>
     <li>Walk up to people and they'll tell you how things really work. Every conversation takes a few days, and so does getting around.</li>
     <li>Some things take time. Access requests take weeks to come through, and some of what people tell you won't make sense until you've met someone else or been around a while.</li>
-    <li>Hills let you see further. Mountains and thicket block your view.</li>
+    <li>Hills let you see further. Grey mountains and dark thicket block your view, and your way, until you get the kit to cross.</li>
     <li>Places change while you're away. If the map says "as of Day 12", that's how old your picture of it is.</li>
     <li>Your manager checks in at Day 30 and Day 60. On Day 90, someone new will ask you a question.</li>
   </ul>
@@ -465,8 +466,9 @@ function normalise(w) {
   });
   if (w.reorg) { // a storm that crosses the map and puts the fog back over ground you've covered
     const g = w.reorg === true ? {} : w.reorg, cl = (v, d, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v === undefined ? d : +v || d)));
-    w.reorg = { name: g.name || "The reorg", text: g.text || "Ground you've already covered is going dark again behind it.", day: cl(g.day, 40, 5, 80), days: cl(g.days, 25, 5, 60) };
+    w.reorg = { name: g.name || "The reorg", text: g.text || "Things are being reshuffled.", day: cl(g.day, 40, 5, 80), days: cl(g.days, 25, 5, 60) };
   } else w.reorg = null;
+  w.epilogue = typeof w.epilogue === "string" ? w.epilogue.trim() : ""; // a closing line on the Day 90 card
   w.itemById = Object.fromEntries(w.items.map(it => [it.id, it]));
   layout(w);
   // Play it through on the laid-out map, ignoring the calendar: every region can be walked to with the kit in hand, and every line said and
@@ -846,7 +848,7 @@ function stormAt(day) {
 function reorg(day) {
   const g = W.reorg, st = stormAt(day);
   if (!st) return;
-  if (day === g.day) later(() => toast(ICON.look, `${g.name} has started`, g.text));
+  if (day === g.day) later(() => toast(ICON.look, `${g.name} has started`, `${g.text} Watch for the cloud crossing the map: ground you've already covered goes dark again behind it.`));
   const [sx, sy, R] = st, Wd = W.width;
   for (let y = Math.max(0, Math.floor(sy - R)); y <= Math.min(W.height - 1, Math.ceil(sy + R)); y++)
     for (let x = Math.max(0, Math.floor(sx - R)); x <= Math.min(Wd - 1, Math.ceil(sx + R)); x++) {
@@ -1237,6 +1239,7 @@ function finale() {
     $("outroHead").textContent = linesPct() >= 50 ? "You can see the shape of it now." : "Most of it is still dark.";
     $("outroStats").textContent = parts.join(" ");
     $("outroChart").innerHTML = betChart(S.bets); $("outroArc").textContent = arc(S.bets);
+    $("outroEpi").textContent = W.epilogue; $("outroEpi").hidden = !W.epilogue;
     $("outro").hidden = false; $("againBtn").focus({ preventScroll: true });
     document.querySelector(".board").classList.add("ended"); // the map gives up the space the card takes
   }, 3800);
