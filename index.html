@@ -1350,12 +1350,17 @@ const ART = {
 };
 const ARTCOL = { o: "#14171c", s: "#a39c8e", S: "#6f695e", w: "#9b7646", W: "#5e4528", k: "#eceae0", g: "#4f8a3c", G: "#2f5f2a" };
 
-// (x, y) is the middle of the bottom edge. dark draws a silhouette, with its outline a little lighter so it reads against black fog.
+// (x, y) is the middle of the bottom edge. dark draws a silhouette that reads against black fog.
 function sprite(c, x, y, px, rows, color, dark) {
   const q = c === cx ? dpr : 1, w = rows[0].length, L = Math.round((x - w / 2 * px) * q) / q, Tp = Math.round((y - rows.length * px) * q) / q;
   const pal = { ...ARTCOL, b: color, B: shade(color, 0.72), y: accent || "#f0c05a" };
-  rows.forEach((row, r) => {
-    for (let i = 0; i < w; i++) if (row[i] !== ".") { c.fillStyle = dark ? (row[i] === "o" ? "#34404f" : "#161d27") : pal[row[i]]; c.fillRect(L + i * px, Tp + r * px, px, px); }
+  if (dark) { // a faint haze behind it, so the shape stands off the black
+    const gx = L + w * px / 2, gy = Tp + rows.length * px / 2, R = rows.length * px * 0.9, g = c.createRadialGradient(gx, gy, 0, gx, gy, R);
+    g.addColorStop(0, "rgba(120,150,190,.22)"); g.addColorStop(1, "rgba(120,150,190,0)");
+    c.fillStyle = g; c.fillRect(gx - R, gy - R, 2 * R, 2 * R);
+  }
+  rows.forEach((row, r) => { // in the dark: a pale rim, a slate body, and its lights still on
+    for (let i = 0; i < w; i++) if (row[i] !== ".") { c.fillStyle = dark ? (row[i] === "o" ? "#8296ae" : row[i] === "y" ? shade(pal.y, 0.8) : "#2a3644") : pal[row[i]]; c.fillRect(L + i * px, Tp + r * px, px, px); }
   });
 }
 
