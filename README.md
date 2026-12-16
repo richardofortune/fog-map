@@ -45,6 +45,8 @@ Open `index.html` in a browser, or play it at <https://richardofortune.github.io
 - A lookout is a document you've been pointed at, like the wiki or the org chart, drawn as a tower. Climbing it shows the outline and name of every place in its district, on the map and the minimap, without lifting the fog over them. One lookout can be out of date: it shows a place in the wrong spot until you find the real one.
 - The game remembers the last day you saw each place. After 30 days unseen, the place loses its colour, and its label on the map, the minimap and in the Notebook reads "as of Day 12" until you see it again. A check-in names the places that have gone stale.
 - Small finds lie between places. Walk onto one and it goes in the Notebook under "Found along the way". Finds cost no days.
+- Some finds are traps. A meeting can't be seen until you walk into it. It costs a day or two, once, and is marked on the map afterwards. An out-of-date doc looks like any other find and goes in the Notebook as if it were true. Talk to the person who knows and it gets struck out and corrected. If you'd already met them, it doesn't fool you. A doc can carry a question, which your manager may ask at a check-in.
+- If the map has a reorg, it starts on its day and crosses the map over a few weeks. The fog comes back over open ground it passes. The places and people stay where they were.
 
 ### Things that don't land yet
 
@@ -149,7 +151,8 @@ Everything else:
 
 - `items`: each needs an `id`, a `name`, a `kind` (`tool`, `vehicle` or `bridge`) and `crosses` (`water`, `mountains` or `thicket`). `delay` is the days between being handed it and it arriving, 0 to 60. Defaults to 0.
 - `lookouts`: each needs an `id` (not a region's), a `name` and a `text`. `district` is 1, 2 or 3 and defaults to 1. `wrong` is the id of a region in that district, drawn in the wrong spot until the player finds it.
-- `finds`: each needs a `name` and a `text`.
+- `finds`: each needs a `name` and a `text`. A find with `"trap": "meeting"` costs `days` (1 to 7, default 2) the first time the player walks into it. A find with `"trap": "doc"` needs `correctedBy` (a region id) and a `correction`, and may have a `quiz`.
+- `reorg`: optional. `{ "name", "text", "day", "days" }`. `day` is when it starts (default 40) and `days` is how long it takes to cross (default 25). Leave it out for no reorg.
 - The game places lookouts and finds itself, on ground you can reach with no kit.
 - `manager` runs the check-ins. `newHire` has a `name` and a `question` in the same shape as a `quiz`, asked on Day 90.
 - `brand` sets the name, tagline, logo and colours of the frame.

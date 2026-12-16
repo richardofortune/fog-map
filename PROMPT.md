@@ -79,6 +79,9 @@ Documents, changes and oddments:
 - On exactly one lookout, set `wrong` to the id of a region in that lookout's district: the place the document would most plausibly have out of date. The game draws that region in the wrong spot until the player finds the real one, then tells them the document was out of date. Pick a region the player reaches late, so they see the wrong spot first.
 - On 1 to 3 regions add `changed`: something at that place that is different a month or two after the player first heard about it (a new partner, a job that got slower, someone who left). The character says it once, as news, when the player comes back 30 days or more after their last conversation, and only after they have said all their other lines. Write `text` in the character's voice with one *key fact*, and make sure it reads correctly after their last line. Add a `quiz` about it if you can. Pick regions in district 1, which the player will have been away from longest.
 - Add 4 to 8 `finds`: small things lying around between places, like an abandoned dashboard, a sticky note or a meeting with no owner. Each has a `name` and a `text` of one or two dry sentences. Nothing depends on them.
+- Make one or two of the finds a meeting: add `"trap": "meeting"` and `"days": 1` or `2`. The player can't see it until they walk into it, and it costs them those days once. Name it after a real kind of meeting that wastes a newcomer's time here. Keep the total across all meetings to 3 days or fewer.
+- Make exactly one find an out-of-date doc: add `"trap": "doc"`, `"correctedBy"` (the id of the region whose character knows the truth) and `"correction"` (one or two sentences in plain words saying what is true now). Its `text` must state something specific that used to be true and is now wrong, with the wrong fact in asterisks. Pick a fact one of that character's lines contradicts. Add a `quiz` whose right answer is the truth and whose first wrong option is what the doc says.
+- Add a top-level `"reorg": { "name": "...", "day": 40, "text": "..." }` if the organisation has reorganised in living memory. Name it what people here would call it. The game sends it across the map from that day and puts the fog back over open ground it crosses. Leave it out if it wouldn't ring true.
 
 The frame:
 
@@ -136,11 +139,15 @@ Output only JSON, no commentary, in exactly this shape:
     { "id": "wiki", "name": "The wiki", "district": 2, "wrong": "other-region-id", "text": "What this document is, and how far to trust it." }
   ],
   "finds": [
-    { "name": "A sticky note", "text": "One or two dry sentences." }
-  ]
+    { "name": "A sticky note", "text": "One or two dry sentences." },
+    { "name": "A meeting with no owner", "trap": "meeting", "days": 2, "text": "One or two dry sentences." },
+    { "name": "A runbook", "trap": "doc", "correctedBy": "other-region-id", "text": "Something specific that is now *wrong*.", "correction": "What is true now.",
+      "quiz": { "q": "...", "options": ["What the doc says", "The truth", "Another plausible answer"], "answer": 1 } }
+  ],
+  "reorg": { "name": "The reorg", "day": 40, "text": "One sentence on what is being reshuffled." }
 }
 ```
 
-Only `regions`, and in each region `id`, `name` and `layers` with a `text` per line, are required. `brand`, `title`, `blurb`, `manager`, `newHire`, `items`, `lookouts`, `finds`, and on a region `district`, `landmark`, `character`, `requires` and `changed`, and on a line `month`, `after`, `reveals`, `grants`, `days` and `quiz`, are optional. `month` defaults to 1, `days` to 4, `delay` to 0 and a lookout's `district` to 1. Leave `brand` out unless you've been given the brand details. The game checks the map before it starts and refuses it if an id doesn't match, a lookout's `wrong` region is in a different district, a region can't be reached, or a character's last line waits on a line that leans on someone who can't be reached.
+Only `regions`, and in each region `id`, `name` and `layers` with a `text` per line, are required. `brand`, `title`, `blurb`, `manager`, `newHire`, `items`, `lookouts`, `finds`, `reorg`, and on a region `district`, `landmark`, `character`, `requires` and `changed`, and on a line `month`, `after`, `reveals`, `grants`, `days` and `quiz`, are optional. `month` defaults to 1, `days` to 4, `delay` to 0 and a lookout's `district` to 1. Leave `brand` out unless you've been given the brand details. The game checks the map before it starts and refuses it if an id doesn't match, a lookout's `wrong` region is in a different district, a region can't be reached, or a character's last line waits on a line that leans on someone who can't be reached.
 
 Source material:

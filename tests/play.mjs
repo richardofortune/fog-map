@@ -380,7 +380,7 @@ async function testDark() {
   const w = await inPage(() => ({ lookouts: W.lookouts.map(l => ({ id: l.id, wrong: l.wrong || null, district: l.district })), finds: W.finds.length,
     marks: W.regions.every(r => LANDMARKS.includes(r.landmark) && ART[r.landmark]), sighted: S.sighted.size }));
   t.check(MAP || w.lookouts.length === 2, `the sample has ${w.lookouts.length} lookouts, not 2`);
-  t.check(MAP || w.finds === 6, `the sample placed ${w.finds} finds, not 6`);
+  t.check(MAP || w.finds === 7, `the sample placed ${w.finds} finds, not 7`);
   t.check(w.marks, "a region has no landmark");
   await ev("begin()");
   // Walks in one go, so no check-in or conversation can cut in. Stops next to the target.
@@ -429,9 +429,9 @@ async function testDark() {
     }
   }
   // finds: every one can be walked to with no kit; picking one up costs nothing and puts it in the Notebook
-  const finds = await inPage(() => W.finds.map((f, i) => ({ x: f.x, y: f.y, name: f.name, reach: pathTo(f.x, f.y).reached, found: S.found.has(i) })));
+  const finds = await inPage(() => W.finds.map((f, i) => ({ x: f.x, y: f.y, name: f.name, trap: f.trap, reach: pathTo(f.x, f.y).reached, found: S.found.has(i) })));
   t.check(finds.every(f => f.reach), "a find can't be walked to with no kit");
-  const f = finds.find(f => !f.found); // some may have been picked up on the way round
+  const f = finds.find(f => !f.found && !f.trap); // some may have been picked up on the way round
   if (f) {
     await walk(f.x + 2, f.y, true);
     if (opt.shots) { await until("!cam.out", 3000).catch(() => {}); await sleep(900); await shot("find"); }
@@ -473,6 +473,53 @@ async function testNotebook() {
   await key("Escape");
   t.check(await ev("document.getElementById('book').hidden"), "Esc did not close the Notebook");
   await sleep(600); await shot("hud");
+  return t.done(await numbers());
+}
+
+// Traps and the reorg: a meeting costs days once, a doc is wrong until its person puts you right, and the reorg puts fog back.
+async function testTraps() {
+  const t = result();
+  await load(); await ev("begin(), S.checks = { 30: true, 60: true }");
+  const book = () => ev("renderPanel(), document.getElementById('journal').textContent");
+  const step = i => inPage(i => { const f = W.finds[i], d = S.day; S.walked = 1; go(f.x, f.y); return { days: S.day - d, found: S.found.has(i), fixed: S.fixed[i] || 0 }; }, i);
+  const mi = await ev("W.finds.findIndex(f => f.trap === 'meeting')"), di = await ev("W.finds.findIndex(f => f.trap === 'doc')");
+  t.check(mi >= 0 && di >= 0 && await ev("!!W.reorg"), "the sample has no meeting, no out-of-date doc or no reorg");
+  const cost = await ev(`W.finds[${mi}].days`);
+  let r = await step(mi);
+  t.check(r.found && r.days === cost, `the meeting cost ${r.days} days, not ${cost}`);
+  t.check(/cost you/.test(await book()), "the Notebook does not say what the meeting cost");
+  await ev("go(S.x + 3, S.y)"); r = await step(mi);
+  t.check(r.days === 0, "the meeting cost days a second time");
+  // the doc: believed at first, then corrected by a conversation with the person who knows
+  r = await step(di);
+  let b = await book();
+  t.check(r.found && !r.fixed && r.days === 0 && !/out of date/.test(b), "the doc was marked out of date the moment it was found");
+  const who = await ev(`W.finds[${di}].correctedBy`);
+  await ev(`openTalk(byId[${JSON.stringify(who)}])`);
+  for (let i = 0; i < 40 && await ev("!!talk"); i++) await ev("finishTyping(), (p => p && p.quiz && !p.answered ? answer(p.quiz.answer) : nextPage())(talk.pages[talk.i])");
+  await ev("while (S.aha.length) nextAha()");
+  b = await book();
+  t.check(await ev(`S.fixed[${di}] > 0`) && /out of date/.test(b) && /put you right/.test(b), "talking to the person who knows did not correct the doc");
+  t.check(await ev(`checkQuestions(99).some(q => q.quiz === W.finds[${di}].quiz)`), "the doc's question is not asked at a check-in");
+  // found after you've met them, it doesn't fool you at all
+  await load(); await ev("begin(), S.checks = { 30: true, 60: true }");
+  await ev(`S.met.add(${JSON.stringify(who)})`);
+  r = await step(di);
+  t.check(r.fixed > 0, "a doc found after meeting the person who knows still fooled you");
+  // the reorg: nothing before its day, fog back over open ground as it crosses, places untouched, gone afterwards
+  await load(); await ev("begin(), S.checks = { 30: true, 60: true }");
+  const g = await ev("W.reorg"), count = () => ev("S.seen.reduce((a, v) => a + v, 0)");
+  await ev(`S.seen.fill(1), advanceDays(${g.day - 1} - S.day)`);
+  const all = await count();
+  t.check(all === await ev("S.seen.length") && await ev("stormAt(S.day) === null"), "the reorg started early");
+  await ev(`advanceDays(${Math.round(g.days / 2)})`);
+  const mid = await count();
+  t.check(mid < all && await ev("!!stormAt(S.day)"), `halfway through the reorg ${all - mid} tiles had gone dark`);
+  t.check(await ev("W.regions.every(r => regionSeen(r, S.seen)) && [...W.siteAt].every((v, i) => v < 0 || S.seen[i])"), "the reorg hid a place");
+  await sleep(1500); await shot("reorg");
+  await ev(`advanceDays(${g.days})`);
+  const lost = (all - await count()) / all;
+  t.check(await ev("stormAt(S.day) === null") && lost > 0.05 && lost < 0.6, `the reorg put fog back over ${Math.round(lost * 100)}% of the map`);
   return t.done(await numbers());
 }
 
@@ -853,7 +900,7 @@ async function testStale() {
 }
 
 const TESTS = [["sight lines and hills", testSight], ["stale places and news", testStale], ["unclear lines", testUnclear], ["careful player", testCareful], ["sloppy player", testSloppy], ["view and minimap", testView], ["real input", testRealInput], ["certain and wrong", testCertainWrong], ["lookouts and finds", testDark],
-  ["lookout goal", testLookoutGoal], ["small screen", testSmall], ["restart", testRestart], ["notebook", testNotebook], ...(MAP ? [] : [["old map", testOldMap]])];
+  ["lookout goal", testLookoutGoal], ["small screen", testSmall], ["restart", testRestart], ["notebook", testNotebook], ["traps and the reorg", testTraps], ...(MAP ? [] : [["old map", testOldMap]])];
 
 // ---------- run ----------
 const out = { file: HTML, map: pos[1] || "sample", ok: true, tests: {} };

@@ -69,6 +69,7 @@ kbd{font-size:12px;font-weight:600;color:var(--dim);border:1px solid #3a434e;bor
 .region h3 span.where{font:400 12px Barlow,sans-serif;color:var(--dim)}
 .dot{width:9px;height:9px;border-radius:2px;flex:none;transform:rotate(45deg)}
 .region p{margin:4px 0 4px 17px;font-size:14px}
+.region p s{color:var(--dim)}
 .region .note{margin-left:17px}
 .got{color:var(--accent);font-size:12px;white-space:nowrap}
 .err{color:#ff8a80;font-size:12px;white-space:pre-wrap}
@@ -261,13 +262,17 @@ const SAMPLE = {
     { id: "org-chart", name: "The org chart", district: 1, text: "A lovely drawing with very straight lines. It shows where everyone sits. It does not show who actually knows things." },
     { id: "wiki", name: "The wiki", district: 2, wrong: "rules", text: "Hundreds of pages, most of them last edited by people who have left. It tells you what exists out there. Whether it's still where the page says is another matter." }
   ],
+  reorg: { name: "The reorg", day: 40, text: "Boxes are moving on the org chart. Ground you've already covered is going dark again behind it." },
   finds: [
     { name: "An abandoned dashboard", text: "Somebody built this with great care. The last visit was 400 days ago, and it was the person who built it." },
+    { name: "A meeting with no owner", trap: "meeting", days: 2, text: "It recurs every Thursday. The person who set it up moved teams. Four people still turn up, because the other three do. Now it's five." },
+    { name: "A runbook", trap: "doc", correctedBy: "nightly", text: "Last edited four years ago. It says the nightly batch takes *two hours*, so the dashboard is fresh long before anyone is awake. Step 3 says to phone someone who has since left.",
+      correction: "It takes five hours, not two. The runbook was right four years ago, when there was a quarter of the data.",
+      quiz: { q: "The runbook says the batch takes two hours. Does it?", options: ["Yes, about two hours", "No, five hours or more", "Nobody has measured it"], answer: 1 } },
     { name: "A sticky note", text: "It says \"ask Ruth\" and nothing else. It has been stuck here long enough to fade, and it is still the best advice in the building." },
-    { name: "A runbook", text: "Last edited four years ago. Step 3 says to phone someone who has since left. Step 4 assumes they picked up." },
     { name: "A whiteboard marked DO NOT ERASE", text: "A diagram of boxes and arrows that nobody can explain any more. Nobody erases it either, just in case." },
-    { name: "A TODO in the code", text: "\"Temporary fix, remove next sprint.\" The comment is six years old. The fix is now holding up three other things." },
-    { name: "A meeting with no owner", text: "It recurs every Thursday. The person who set it up moved teams. Four people still turn up, because the other three do." }
+    { name: "A sync about the sync", trap: "meeting", days: 1, text: "Forty minutes to agree when the next one should be. It could have been an email. The email would also have been too long." },
+    { name: "A TODO in the code", text: "\"Temporary fix, remove next sprint.\" The comment is six years old. The fix is now holding up three other things." }
   ],
   regions: [
     { id: "front-door", name: "The front door", district: 1, landmark: "gate", character: { name: "Mia", role: "Product analyst", hat: "party", later: "Oh! That went straight past you, didn't it? It'll land, new friend!" }, layers: [
@@ -444,7 +449,20 @@ function normalise(w) {
     if (r && r.district !== l.district) throw new Error(`Lookout "${l.id}" shows district ${l.district}, so its "wrong" region must be in district ${l.district}. "${r.id}" is in district ${r.district}.`);
   });
   w.finds = Array.isArray(w.finds) ? w.finds : [];
-  w.finds.forEach((f, i) => { if (!f || !f.name || !f.text) throw new Error(`Find ${i} needs a "name" and a "text".`); });
+  w.finds.forEach((f, i) => {
+    if (!f || !f.name || !f.text) throw new Error(`Find ${i} needs a "name" and a "text".`);
+    if (f.trap !== undefined && !["meeting", "doc"].includes(f.trap)) throw new Error(`Find "${f.name}" has "trap": "${f.trap}". Use "meeting" or "doc", or leave it out.`);
+    if (f.trap === "meeting") f.days = Math.max(1, Math.min(7, Math.round(+f.days || 2))); // a meeting you walk into: it costs days, once
+    if (f.trap === "doc") { // a document that is wrong until the person who knows puts you right
+      if (!w.regions.some(r => r.id === f.correctedBy)) throw new Error(`Find "${f.name}" is an out-of-date doc, so it needs "correctedBy": a region id.`);
+      if (!f.correction) throw new Error(`Find "${f.name}" is an out-of-date doc, so it needs a "correction".`);
+      if (f.quiz) checkQuiz(f.quiz, `Find "${f.name}"`);
+    }
+  });
+  if (w.reorg) { // a storm that crosses the map and puts the fog back over ground you've covered
+    const g = w.reorg === true ? {} : w.reorg, cl = (v, d, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v === undefined ? d : +v || d)));
+    w.reorg = { name: g.name || "The reorg", text: g.text || "Ground you've already covered is going dark again behind it.", day: cl(g.day, 40, 5, 80), days: cl(g.days, 25, 5, 60) };
+  } else w.reorg = null;
   w.itemById = Object.fromEntries(w.items.map(it => [it.id, it]));
   layout(w);
   // Play it through on the laid-out map, ignoring the calendar: every region can be walked to with the kit in hand, and every line said and
@@ -589,7 +607,7 @@ function layout(w) {
   w.finds = w.finds.filter((f, i) => { // between one place and the next
     const a = R[i % n], b = R[(i + 1 + (i / n | 0)) % n];
     for (let k = 0; k < 300; k++) {
-      const t = 0.25 + rnd2() * 0.5, j = 3 + k / 8;
+      const t = 0.25 + rnd2() * 0.5, j = (f.trap === "meeting" ? 0 : 3) + k / 8; // a meeting sits right on the way between two places
       const x = Math.round(a.cx + (b.cx - a.cx) * t + (rnd2() * 2 - 1) * j), y = Math.round(a.cy + (b.cy - a.cy) * t + (rnd2() * 2 - 1) * j);
       if (!free(x, y, 4) || !apart(L, x, y, 5) || !w.finds.every(o => o === f || o.x === undefined || Math.hypot(o.x - x, o.y - y) >= 8)) continue;
       f.x = x; f.y = y;
@@ -695,7 +713,7 @@ function start(world) {
   applyBrand(W.brand);
   const first = W.regions[0];
   S = { x: first.x - 2, y: first.cy, px: first.x - 2, py: first.cy, seen: new Uint8Array(W.width * W.height), vis: new Uint8Array(W.width * W.height), lastSeen: {}, lastTalk: {}, changed: {}, heard: {}, met: new Set(), hinted: new Set(),
-        sighted: new Set(), climbed: new Set(), found: new Set(), ghost: new Map(), up: false,
+        sighted: new Set(), climbed: new Set(), found: new Set(), fixed: {}, ghost: new Map(), up: false,
         items: new Set(), pending: [], linked: new Map(), asked: new Set(), checks: {}, path: [], goal: null, talkTo: null, snooze: null,
         moveAcc: 0, day: 1, walked: 0, fx: [], later: [], started: false, ended: false, finale: 0, compare: false,
         unclear: new Set(), cleared: new Map(), aha: [], bets: [], hireRight: null, objective: null };
@@ -793,18 +811,52 @@ function go(x, y) {
   if (x !== S.x || y !== S.y) S.face = [Math.sign(x - S.x), Math.sign(y - S.y)];
   S.x = x; S.y = y; look();
   W.finds.forEach((f, i) => {
-    if (S.found.has(i) || Math.max(Math.abs(f.x - x), Math.abs(f.y - y)) > 1) return;
+    if (S.found.has(i) || Math.max(Math.abs(f.x - x), Math.abs(f.y - y)) > (f.trap === "meeting" ? 2 : 1)) return; // meetings have a wider pull
     S.found.add(i);
-    toast(ICON.find, f.name, "Noted in your notebook.");
+    if (f.trap === "meeting") { // you didn't see it coming. You will next time, which is why it only gets you once
+      S.fx.push({ kind: "float", text: `+${f.days} day${f.days > 1 ? "s" : ""}`, x: S.x, y: S.y, t0: performance.now() });
+      toast(ICON.day, f.name, `You sat through it. ${f.days} day${f.days > 1 ? "s" : ""} gone. You'll know to decline next time.`);
+      S.path = []; S.goal = null;
+      advanceDays(f.days);
+    } else if (f.trap === "doc" && S.met.has(f.correctedBy)) fixDoc(i, true);
+    else toast(ICON.find, f.name, "Noted in your notebook.");
     renderPanel();
   });
   if (++S.walked % WALK_TILES_PER_DAY === 0) advanceDays(1);
 }
 
+// An out-of-date doc stops fooling you once you've talked to the person who knows.
+function fixDoc(i, already) {
+  const f = W.finds[i], who = byId[f.correctedBy].character.name;
+  S.fixed[i] = S.day;
+  later(() => toast(ICON.find, `${f.name} is out of date`, already ? `${who} already told you otherwise. You know better than the doc.` : `${who} put you right. It's corrected in your notebook.`));
+}
+
+// Where the reorg is on a given day: [x, y, radius] in tiles, or null. It comes in from the far side and crosses to where you started.
+function stormAt(day) {
+  const g = W.reorg, p = g ? (day - g.day) / g.days : -1;
+  if (p < 0 || p > 1) return null;
+  const R = Math.max(6, Math.round(W.width * 0.1)), cy = W.regions.reduce((a, r) => a + r.cy, 0) / W.regions.length, back = W.sx > W.width / 2;
+  return [back ? -R + p * (W.width + 2 * R) : W.width + R - p * (W.width + 2 * R), cy + (p - 0.5) * W.height * 0.3, R];
+}
+function reorg(day) {
+  const g = W.reorg, st = stormAt(day);
+  if (!st) return;
+  if (day === g.day) later(() => toast(ICON.look, `${g.name} has started`, g.text));
+  const [sx, sy, R] = st, Wd = W.width;
+  for (let y = Math.max(0, Math.floor(sy - R)); y <= Math.min(W.height - 1, Math.ceil(sy + R)); y++)
+    for (let x = Math.max(0, Math.floor(sx - R)); x <= Math.min(Wd - 1, Math.ceil(sx + R)); x++) {
+      const i = y * Wd + x; // the places themselves stay known: it's the ground between them that you lose
+      if (S.seen[i] && W.siteAt[i] < 0 && Math.hypot(x - sx, y - sy) <= R) { S.seen[i] = 0; S.lost = (S.lost || 0) + 1; }
+    }
+  if (day === g.day + g.days) later(() => toast(ICON.look, `${g.name} has passed`, S.lost ? `${Math.round(100 * S.lost / S.seen.length)}% of the map went dark again. The people are where they were.` : "It missed everything you'd covered."));
+}
+
 function advanceDays(n) {
   if (S.ended || !n) return;
-  const stop = CHECKINS.find(d => !S.checks[d] && S.day <= d) || DAYS; // time stops at the next check-in
+  const stop = CHECKINS.find(d => !S.checks[d] && S.day <= d) || DAYS, was = S.day; // time stops at the next check-in
   S.day = Math.min(stop, S.day + n);
+  for (let d = was + 1; d <= S.day; d++) reorg(d);
   S.pending = S.pending.filter(p => { if (S.day < p.day) return true; arrive(p.id); return false; });
   look();
   clearUp();
@@ -1120,6 +1172,7 @@ function closeTalk() {
   talk = null;
   $("talk").hidden = true;
   if (t.r) { S.snooze = t.r.id; S.lastTalk[t.r.id] = S.day; }
+  if (t.r) W.finds.forEach((f, i) => f.trap === "doc" && f.correctedBy === t.r.id && S.found.has(i) && !S.fixed[i] && fixDoc(i));
   S.later.splice(0).forEach(f => f());
   renderPanel();
   if (t.onDone) t.onDone();
@@ -1133,6 +1186,7 @@ function checkQuestions(n) {
   const pool = [];
   W.regions.forEach(r => r.layers.slice(0, S.heard[r.id] || 0).forEach((l, i) => { const k = r.id + ":" + i; if (l.quiz && !S.asked.has(k) && !S.unclear.has(k)) pool.push([k, l.quiz]); }));
   W.regions.forEach(r => { const k = r.id + ":changed"; if (S.changed[r.id] && r.changed.quiz && !S.asked.has(k)) pool.push([k, r.changed.quiz]); });
+  W.finds.forEach((f, i) => { const k = "find:" + i; if (f.quiz && S.found.has(i) && !S.asked.has(k)) pool.push([k, f.quiz]); }); // did you believe the doc?
   return shuffle(pool).slice(0, n).map(([k, q]) => { S.asked.add(k); return { quiz: q, lead: "Quick one. ", tally: "check" }; });
 }
 
@@ -1388,6 +1442,7 @@ const ART = {
     ".....owWo....", ".....owWo....", ".....owWo....", ".....owWo....", "....oowWoo...", "....oooooo..."],
   lookout: ["......oy.....", "......oyy....", "......o......", "....ooooo....", "...owwwwwo...", "..ooooooooo..", "..ow.....Wo..", "..ow.....Wo..", "..ooooooooo..", "..owwwwwWWo..", "..ooooooooo..",
     "...ow...Wo...", "...owoooWo...", "...ow...Wo...", "...owoooWo...", "...ow...Wo...", "...owoooWo...", "..oow...Woo..", "..oowoooWoo..", "..ooo...ooo.."],
+  meeting: ["..o...o..", ".oSo.oSo.", "ooooooooo", "okkkkkkko", "ooooooooo", ".ow...wo.", ".oSo.oSo.", "..o...o.."],
   find: [".ooooo.", ".okkko.", ".okyko.", ".okkko.", ".okyko.", ".okkko.", ".ooooo."]
 };
 const ARTCOL = { o: "#14171c", s: "#a39c8e", S: "#6f695e", w: "#9b7646", W: "#5e4528", k: "#eceae0", g: "#4f8a3c", G: "#2f5f2a" };
@@ -1517,8 +1572,10 @@ function draw(t, dt) {
 
   W.regions.forEach(r => inView(r.cx, r.cy, 3) && person(r, t));
   W.finds.forEach((f, i) => {
-    if (S.found.has(i) || !inView(f.x, f.y, 1)) return;
+    const got = S.found.has(i), mtg = f.trap === "meeting"; // a meeting can't be seen until it has had you. After that it's marked
+    if (got !== mtg || !inView(f.x, f.y, 1)) return;
     const fx_ = X(f.x + 0.5), fy = Y(f.y + 0.85);
+    if (mtg) return sprite(cx, fx_, fy, Math.max(1, Math.round(sp * dpr * 0.75)) / dpr, ART.meeting, "#8a95a1");
     cx.fillStyle = "rgba(0,0,0,.4)"; cx.beginPath(); cx.ellipse(fx_, fy, 10 * k, 3 * k, 0, 0, Math.PI * 2); cx.fill();
     sprite(cx, fx_, fy - (REDUCED ? 0 : Math.round(Math.abs(Math.sin(t / 500 + i)) * 2) * sp), Math.max(1, Math.round(sp * dpr * 0.75)) / dpr, ART.find, accent);
   });
@@ -1555,6 +1612,25 @@ function draw(t, dt) {
   const tall = (o, art, x, y, lit) => (lit || S.sighted.has(o.id)) && inView(o.cx, o.cy, 6) && sprite(cx, X(x), Y(y), sp, ART[art], old[W.regions.indexOf(o)] ? drab(o.color) : o.color || "#9aa5b1", !lit);
   W.regions.forEach((r, i) => tall(r, r.landmark, r.x + r.w - 1, r.y + 0.4, seenR[i] || !!S.finale)); // back corner, clear of the person in the middle
   W.lookouts.forEach(l => tall(l, "lookout", l.cx + 0.5, l.cy + 1, peek || !!S.finale || !!S.seen[l.cy * Wd + l.cx]));
+
+  // The reorg: a slow whirl of org-chart boxes. What it passes over goes dark again.
+  const storm = S.started && !S.finale && stormAt(S.day);
+  if (storm) {
+    const [sx, sy, sr] = storm, mx_ = X(sx), my_ = Y(sy), rr = sr * ts, c2 = Math.max(2, Math.round(ts / 8 * dpr) / dpr);
+    if (mx_ > -rr && mx_ < vw + rr && my_ > -rr && my_ < vh + rr) {
+      const g = cx.createRadialGradient(mx_, my_, 0, mx_, my_, rr); g.addColorStop(0, "rgba(6,8,11,.75)"); g.addColorStop(0.7, "rgba(6,8,11,.5)"); g.addColorStop(1, "rgba(6,8,11,0)");
+      cx.fillStyle = g; cx.fillRect(mx_ - rr, my_ - rr, 2 * rr, 2 * rr);
+      for (let j = 0; j < 22; j++) { // boxes going round, some with a line to nowhere
+        const a = j * 2.4 + (REDUCED ? 0 : t / (2600 + j * 90)) * (j % 2 ? 1 : -1), d = rr * (0.18 + 0.74 * ((j * 37) % 100) / 100);
+        const bx = Math.round((mx_ + Math.cos(a) * d) / c2) * c2, by = Math.round((my_ + Math.sin(a) * d * 0.8) / c2) * c2, bw = c2 * (j % 3 ? 4 : 6), bh = c2 * 3;
+        cx.fillStyle = "#0a0d11"; cx.fillRect(bx - c2 / 2, by - c2 / 2, bw + c2, bh + c2);
+        cx.fillStyle = j % 7 === 0 ? accent : j % 2 ? "#c9d1da" : "#8b96a3"; cx.fillRect(bx, by, bw, bh);
+        cx.fillStyle = "#0a0d11"; cx.fillRect(bx + c2, by + c2, bw - 2 * c2, c2);
+        if (j % 4 === 0) { cx.fillStyle = "#8b96a3"; cx.fillRect(bx + bw / 2 - c2 / 2, by + bh + c2 / 2, c2, c2 * 3); }
+      }
+      label(W.reorg.name, mx_ - 30, my_ - rr * 0.82, "#c9d1da");
+    }
+  }
 
   // Connections you've made between places. At the end, the ones you didn't make show dotted.
   const mid = r => [X(r.cx + 0.5), Y(r.cy + 0.5)], cell = Math.max(2, Math.round(ts / 8 * dpr) / dpr); // one link pixel: an eighth of a tile, like the sprites
@@ -1646,6 +1722,9 @@ function draw(t, dt) {
   const box = (x, y, r, c) => { mx.fillStyle = c; mx.fillRect(Math.round(x * q) - r, Math.round(y * q) - r, 2 * r, 2 * r); };
   mc.putImageData(miniImg, 0, 0);
   mx.imageSmoothingEnabled = true; mx.drawImage(miniC, 0, 0, mini.width, mini.height);
+  if (storm) { // on the minimap: a ring of grey boxes
+    for (let j = 0; j < 10; j++) { const a = j * 0.628 + (REDUCED ? 0 : t / 2400); box(storm[0] + Math.cos(a) * storm[2] * 0.8, storm[1] + Math.sin(a) * storm[2] * 0.8, 1, j % 3 ? "#8b96a3" : "#c9d1da"); }
+  }
   const stale = [];
   W.regions.forEach((r, i) => {
     if (!S.met.has(r.id) && !S.hinted.has(r.id) && !seenR[i]) { if (S.sighted.has(r.id)) box(r.cx + 0.5, r.cy + 0.5, Math.max(1, d - 1), "#4d5967"); return; } // a landmark on the skyline
@@ -1710,7 +1789,9 @@ function renderPanel() {
     return `<div class="region${x.id === webSel ? " sel" : ""}" data-id="${esc(x.id)}"><h3><span class="dot" style="background:${esc(x.color)}"></span>${esc(x.character.name)} <span class="where">${esc(x.name)}${staleDay(x) ? ` · as of Day ${staleDay(x)}` : ""}</span></h3>${ps}${note ? `<div class="note">${note}</div>` : ""}</div>`;
   }).join("") || `<div class="note">Who you've met and what they told you.</div>`;
   if (S.found.size) $("journal").innerHTML += `<div class="kick">Found along the way</div>` +
-    [...S.found].map(i => `<div class="region"><h3>${esc(W.finds[i].name)}</h3><p style="margin-left:0">${rich(W.finds[i].text)}</p></div>`).join("");
+    [...S.found].map(i => { const f = W.finds[i], fx = S.fixed[i];
+      return `<div class="region"><h3>${esc(f.name)}</h3><p style="margin-left:0">${fx ? `<s>${rich(f.text)}</s> <span class="tag">out of date</span>` : rich(f.text)}${f.trap === "meeting" ? ` <span class="tag">cost you ${f.days} day${f.days > 1 ? "s" : ""}</span>` : ""}</p>${
+        fx ? `<p style="margin-left:0">${rich(f.correction)} <span class="tag ok">${esc(byId[f.correctedBy].character.name)} put you right · Day ${fx}</span></p>` : ""}</div>`; }).join("");
   const fresh = noted() - (S.bookSeen || 0);
   $("bookNew").hidden = fresh <= 0; $("bookNew").textContent = fresh > 0 ? "+" + fresh : "";
   if (!$("book").hidden) drawWeb();
@@ -1718,7 +1799,7 @@ function renderPanel() {
 
 // ---------- notebook screen ----------
 let webSel = null, webNodes = [];
-const noted = () => Object.values(S.heard).reduce((a, n) => a + n, 0) + S.cleared.size + Object.keys(S.changed).length + S.found.size; // everything the Notebook holds
+const noted = () => Object.values(S.heard).reduce((a, n) => a + n, 0) + S.cleared.size + Object.keys(S.changed).length + S.found.size + Object.keys(S.fixed).length; // everything the Notebook holds
 function openBook(on) {
   if (on && (!S.started || talk || S.aha.length || S.finale && $("outro").hidden)) return;
   $("book").hidden = !on; $("menu").open = false; keys.clear();
@@ -1848,7 +1929,7 @@ mini.addEventListener("click", e => {
 });
 
 // The person or lookout you know about within slop tiles of a tile.
-const spot = (tx, ty, slop) => [...W.regions, ...W.lookouts].find(x => Math.max(Math.abs(x.cx - tx), Math.abs(x.cy - ty)) <= slop && (x.layers ? regionSeen(x) || S.hinted.has(x.id) : S.sighted.has(x.id) || S.climbed.has(x.id)));
+const spot = (tx, ty, slop) => [...W.regions, ...W.lookouts].find(x => Math.max(Math.abs(x.cx - tx), Math.abs(x.cy - ty)) <= slop && (x.layers ? regionSeen(x) || S.hinted.has(x.id) || S.met.has(x.id) : S.sighted.has(x.id) || S.climbed.has(x.id)));
 
 // Walk to a tile, or to the person or lookout within slop tiles of it.
 function walkTo(tx, ty, slop) {
