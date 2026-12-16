@@ -46,6 +46,7 @@ Open `index.html` in a browser, or play it at <https://richardofortune.github.io
 - The game remembers the last day you saw each place. After 30 days unseen, the place loses its colour, and its label on the map, the minimap and in the Notebook reads "as of Day 12" until you see it again. A check-in names the places that have gone stale.
 - Small finds lie between places. Walk onto one and its text shows at the top of the map for a few seconds. It also goes in the Notebook under "Found along the way". Finds cost no days.
 - Some finds are traps. A meeting can't be seen until you walk into it. It costs a day or two, once, and is marked on the map afterwards. An out-of-date doc looks like any other find and goes in the Notebook as if it were true. Talk to the person who knows and it gets struck out and corrected. If you'd already met them, it doesn't fool you. A doc can carry a question, which your manager may ask at a check-in.
+- Sometimes two people tell you different things about the same question. Each says their side straight after one of their ordinary lines. Once you've heard both, the game stops and asks who you'll work from: one, the other, or neither yet. Ten days later the truth comes out. If you chose right you lose nothing. If you held off you lose a day. If you chose wrong you lose the days it takes to redo the work. Both sides, your choice and how it came out go in the Notebook under "Two stories".
 - If the map has a reorg, it starts on its day and crosses the map over a few weeks. The fog comes back over open ground it passes. The places and people stay where they were.
 
 ### Things that don't land yet
@@ -70,6 +71,7 @@ Open `index.html` in a browser, or play it at <https://richardofortune.github.io
 ### How sure you were
 
 - Every question first asks how sure you are: Guessing, Fairly sure or Certain. Then you answer.
+- The Day 90 card has one of eight endings, picked from how you played: whether you talked to people or kept your head down, how often you were certain and wrong, whose story you backed, and how much of the map you walked.
 - The Day 90 card charts how sure you said you were in each month against whether you were right, with one sentence on how that changed.
 
 ## Map format
@@ -152,6 +154,7 @@ Everything else:
 - `items`: each needs an `id`, a `name`, a `kind` (`tool`, `vehicle` or `bridge`) and `crosses` (`water`, `mountains` or `thicket`). `delay` is the days between being handed it and it arriving, 0 to 60. Defaults to 0.
 - `lookouts`: each needs an `id` (not a region's), a `name` and a `text`. `district` is 1, 2 or 3 and defaults to 1. `wrong` is the id of a region in that district, drawn in the wrong spot until the player finds it.
 - `finds`: each needs a `name` and a `text`. A find with `"trap": "meeting"` costs `days` (1 to 7, default 2) the first time the player walks into it. A find with `"trap": "doc"` needs `correctedBy` (a region id) and a `correction`, and may have a `quiz`.
+- `disputes`: optional. Each is `{ "question", "sides", "right", "truth", "cost" }`. `sides` is exactly two of `{ "region", "text", "claim", "after" }`, from two different regions. `text` is what the person says, in their voice. `claim` is the short plain version shown on the button and in the Notebook. `after` is how many of their lines they say first (default 1). `right` is 0 or 1, the side that turns out true. `truth` is what comes out ten days after the player chooses. `cost` is the days lost for choosing wrong (1 to 7, default 3).
 - `reorg`: optional. `{ "name", "text", "day", "days" }`. `day` is when it starts (default 40) and `days` is how long it takes to cross (default 25). Leave it out for no reorg.
 - The game places lookouts and finds itself, on ground you can reach with no kit.
 - `manager` runs the check-ins. `newHire` has a `name` and a `question` in the same shape as a `quiz`, asked on Day 90.
