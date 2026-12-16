@@ -148,6 +148,6 @@ Output only JSON, no commentary, in exactly this shape:
 }
 ```
 
-Only `regions`, and in each region `id`, `name` and `layers` with a `text` per line, are required. `brand`, `title`, `blurb`, `manager`, `newHire`, `items`, `lookouts`, `finds`, `reorg`, and on a region `district`, `landmark`, `character`, `requires` and `changed`, and on a line `month`, `after`, `reveals`, `grants`, `days` and `quiz`, are optional. `month` defaults to 1, `days` to 4, `delay` to 0 and a lookout's `district` to 1. Leave `brand` out unless you've been given the brand details. The game checks the map before it starts and refuses it if an id doesn't match, a lookout's `wrong` region is in a different district, a region can't be reached, or a character's last line waits on a line that leans on someone who can't be reached.
+Only `regions`, and in each region `id`, `name` and `layers` with a `text` per line, are required. `brand`, `title`, `blurb`, `manager`, `newHire`, `items`, `lookouts`, `finds`, `reorg`, and on a region `district`, `landmark`, `character`, `requires` and `changed`, and on a line `month`, `after`, `reveals`, `grants`, `days` and `quiz`, are optional. `month` defaults to 1, `days` to 3, `delay` to 0 and a lookout's `district` to 1. Leave `brand` out unless you've been given the brand details. The game checks the map before it starts and refuses it if an id doesn't match, a lookout's `wrong` region is in a different district, a region can't be reached, or a character's last line waits on a line that leans on someone who can't be reached.
 
 Source material:

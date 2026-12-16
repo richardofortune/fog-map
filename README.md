@@ -144,7 +144,7 @@ Lines:
 - `after`: region ids whose person you must meet before the line makes sense. Said before then, or before its `month`, the line shows unclear.
 - `reveals`: region ids that light up when the line is said.
 - `grants`: item ids handed over with the line.
-- `days`: how many days the line takes, 0 to 30. Defaults to 4.
+- `days`: how many days the line takes, 0 to 30. Defaults to 3.
 - `quiz`: `q`, two or more `options`, and `answer` as the index of the right option, counting from 0. Options are shuffled on screen. Quizzes on earlier lines provide the question asked before the last line, and the check-in questions.
 
 Everything else:
