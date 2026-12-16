@@ -150,7 +150,7 @@ button:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-
 .region.sel{background:color-mix(in srgb,var(--accent) 7%,transparent);box-shadow:inset 3px 0 0 var(--accent);padding-left:10px;padding-right:6px}
 @media (prefers-reduced-motion:reduce){#toast,.track i{transition:none}.region p.fresh{animation:none}}
 @media (max-width:860px){.board.ended .map{right:0;bottom:56dvh}#outro{place-items:end center;padding:0}#outro .card{max-width:none;max-height:54dvh}
-  .mapname div,.brand span{display:none}#line{font-size:16px}.bbody{grid-template-columns:1fr;grid-template-rows:46dvh auto;overflow:auto}.webwrap{border-right:0;border-bottom:1px solid var(--line)}.bside{overflow:visible}}
+  .mapname div,.brand span{display:none}#line{font-size:16px}.bbody{grid-template-columns:1fr;grid-template-rows:62dvh auto;overflow:auto}.webwrap{border-right:0;border-bottom:1px solid var(--line)}.bside{overflow:visible}}
 @media (max-width:640px){ /* phone: the goal beside the minimap, then one row across for the day and the buttons */
   #toast{top:150px}.goal{min-height:calc(clamp(104px,17vw,184px)*.84)}#hud>div:first-child{flex:1 1 100%}
   .side{display:flex;flex:1 1 100%;gap:6px;align-items:stretch;margin-left:calc(-1*(clamp(104px,17vw,184px) + 12px))}
@@ -1829,7 +1829,17 @@ function drawWeb() {
   // spread over the paper by where the people you know are, so a few neighbours don't huddle in a corner
   const xs = known.map(r => r.cx), ys = known.map(r => r.cy), x0 = Math.min(...xs), y0 = Math.min(...ys), sx = Math.max(...xs) - x0, sy = Math.max(...ys) - y0;
   const small = w < 520, px = small ? 2 : 3, padX = Math.min(110, w * 0.17), top = 30 + 18 * px, bot = small ? 40 : 72;
-  const at = r => [Math.round(padX + (sx ? (r.cx - x0) / sx : 0.5) * (w - 2 * padX)), Math.round(top + (sy ? (r.cy - y0) / sy : 0.5) * (h - top - bot))];
+  const pos = new Map(known.map(r => [r.id, [padX + (sx ? (r.cx - x0) / sx : 0.5) * (w - 2 * padX), top + (sy ? (r.cy - y0) / sy : 0.5) * (h - top - bot)]]));
+  // Neighbours on the map would stand on each other's names here, so nudge any two that are too close apart, a little at a time.
+  const gapX = small ? 84 : 120, gapY = 18 * px + (small ? 36 : 56), P = [...pos.values()];
+  for (let n = 0; n < 60; n++) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+    const a = P[i], b = P[j], ox_ = gapX - Math.abs(a[0] - b[0]), oy_ = gapY - Math.abs(a[1] - b[1]);
+    if (ox_ <= 0 || oy_ <= 0) continue;
+    const k = ox_ / gapX < oy_ / gapY ? 0 : 1, push = (k ? oy_ : ox_) / 2 + 0.5, dir = a[k] === b[k] ? (i % 2 ? 1 : -1) : Math.sign(a[k] - b[k]); // along whichever way needs the smaller move
+    a[k] += dir * push; b[k] -= dir * push;
+    for (const q of [a, b]) { q[0] = Math.max(padX * 0.6, Math.min(w - padX * 0.6, q[0])); q[1] = Math.max(top, Math.min(h - bot, q[1])); }
+  }
+  const at = r => pos.get(r.id).map(Math.round);
   links.forEach(([a, b]) => { // the selected person's links stay bright, the rest fall back
     const lit = !webSel || a.id === webSel || b.id === webSel;
     pixLine(g, ...at(a), ...at(b), 4, 1, lit ? accent : "#4d4a40", false, 0, 0);
