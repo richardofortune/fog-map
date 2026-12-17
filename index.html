@@ -127,11 +127,16 @@ kbd{font-size:12px;font-weight:600;color:var(--dim);border:1px solid #3a434e;bor
 #toast em{font-style:normal;color:var(--accent);font-weight:600}
 .modal{position:fixed;inset:0;display:grid;place-items:center;background:#000c;z-index:6;padding:16px}
 .modal[hidden]{display:none}
-.modal .card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:0;padding:26px;max-width:540px;width:100%}
+.modal .card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:0;padding:26px;max-width:540px;width:100%;max-height:100%;overflow:auto}
+#startBtn{position:sticky;bottom:0;box-shadow:0 0 0 10px var(--panel)} /* a short phone screen scrolls the card, and Start stays in reach */
+@media (max-height:700px){.modal .card{padding:18px}.modal h2{font-size:24px}.modal li{margin:4px 0}}
 .modal h2{font-size:30px;line-height:1.08;margin:4px 0 10px}
 .modal p{margin:8px 0}
 .modal ul{padding-left:18px;margin:12px 0 20px}
 .modal li{margin:7px 0}
+#got{font-size:12px;font-weight:600;color:var(--accent);margin-top:5px}
+#copyBtn{background:none;color:var(--accent);border:1px solid var(--accent);margin-right:8px}
+.copyText{display:block;width:100%;margin:8px 0;font:13px Barlow,sans-serif;background:#0b0e12;color:var(--ink);border:1px solid var(--line);padding:6px}
 .modal .go{font:600 16px "Chakra Petch",sans-serif;color:#0b0e12;background:var(--accent);border:0;border-radius:3px;padding:11px 22px;cursor:pointer;min-height:44px}
 button:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 #outro{background:none;place-items:center end;padding:14px;pointer-events:none}
@@ -174,8 +179,10 @@ button:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-
         <div class="days plate" id="daychip">
           <div class="dhead"><b id="dayNum"></b><span id="month"></span></div>
           <div class="track"><i id="dayFill"></i><s style="left:33.3%"></s><s style="left:66.6%"></s></div>
+          <div id="got" hidden></div>
         </div>
         <div class="acts">
+          <button id="aiBtn" hidden></button>
           <button id="bookBtn" aria-haspopup="dialog">Notebook <kbd>N</kbd><i id="bookNew" hidden></i></button>
           <details id="menu"><summary>Menu</summary><div class="tools">
             <button id="work">Get on with the job · +7 days</button>
@@ -208,8 +215,9 @@ button:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-
     <p id="outroStats"></p>
     <div id="outroChart"></div>
     <p id="outroArc"></p>
+    <p id="outroEpi" hidden></p>
     <p class="note">Ninety days ago this was a dashboard and a lot of dark. The lines on the map are the connections you made. The dotted ones are still out there. The people you met have had years.</p>
-    <button class="go" id="againBtn">Start again</button>
+    <button class="go" id="copyBtn">Copy your result</button><button class="go" id="againBtn">Start again</button>
   </div></div>
   <div id="book" hidden role="dialog" aria-modal="true" aria-label="Notebook">
     <div class="bhead">
@@ -242,7 +250,7 @@ button:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-
     <li>It's Day 1 of your new job. Almost everything is in fog.</li>
     <li>Walk up to people and they'll tell you how things really work. Every conversation takes a few days, and so does getting around.</li>
     <li>Some things take time. Access requests take weeks to come through, and some of what people tell you won't make sense until you've met someone else or been around a while.</li>
-    <li>Hills let you see further. Mountains and thicket block your view.</li>
+    <li>Hills let you see further. Grey mountains and dark thicket block your view, and your way, until you get the kit to cross.</li>
     <li>Places change while you're away. If the map says "as of Day 12", that's how old your picture of it is.</li>
     <li>Your manager checks in at Day 30 and Day 60. On Day 90, someone new will ask you a question.</li>
   </ul>
@@ -496,8 +504,15 @@ function normalise(w) {
   });
   if (w.reorg) { // a storm that crosses the map and puts the fog back over ground you've covered
     const g = w.reorg === true ? {} : w.reorg, cl = (v, d, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v === undefined ? d : +v || d)));
-    w.reorg = { name: g.name || "The reorg", text: g.text || "Ground you've already covered is going dark again behind it.", day: cl(g.day, 40, 5, 80), days: cl(g.days, 25, 5, 60) };
+    w.reorg = { name: g.name || "The reorg", text: g.text || "Things are being reshuffled.", day: cl(g.day, 40, 5, 80), days: cl(g.days, 25, 5, 60) };
   } else w.reorg = null;
+  w.epilogue = typeof w.epilogue === "string" ? w.epilogue.trim() : ""; // a closing line on the Day 90 card
+  // Things to collect: a line or a find can carry one ("collect": "Some name"). The HUD counts them and the end card scores them.
+  const coll = o => (o.collect = typeof o.collect === "string" && o.collect.trim() ? o.collect.trim() : null);
+  w.collectAll = [...new Set([...w.regions.flatMap(r => r.layers.map(coll)), ...w.finds.map(coll)].filter(Boolean))];
+  w.collectLabel = (w.collect && String(w.collect.label || "").trim()) || "Collected";
+  // A sidekick you can ask the way. It is always certain, and wrong every so often.
+  w.sidekick = w.sidekick ? { name: String(w.sidekick.name || "your AI").trim(), wrongEvery: Math.max(2, Math.round(+w.sidekick.wrongEvery || 3)) } : null;
   w.itemById = Object.fromEntries(w.items.map(it => [it.id, it]));
   layout(w);
   // Play it through on the laid-out map, ignoring the calendar: every region can be walked to with the kit in hand, and every line said and
@@ -752,7 +767,7 @@ function start(world) {
         items: new Set(), pending: [], linked: new Map(), asked: new Set(), checks: {}, path: [], goal: null, talkTo: null, snooze: null,
         moveAcc: 0, day: 1, walked: 0, fx: [], later: [], started: false, ended: false, finale: 0, compare: false,
         unclear: new Set(), cleared: new Map(), aha: [], bets: [], hireRight: null, objective: null,
-        claims: new Set(), sided: {}, worked: 0 }; // claims: "dispute:side" heard. sided: dispute to { side: 0, 1 or 2 for neither, day, out }
+        claims: new Set(), sided: {}, worked: 0, got: new Set(), asks: 0, aiWrong: 0, endHead: "" }; // claims: "dispute:side" heard. sided: dispute to { side: 0, 1 or 2 for neither, day, out }
   // vis: what you can see right now. lastSeen, lastTalk, changed: region id to a day. unclear, cleared: "region-id:line"
   if (talk) { clearInterval(talk.timer); talk = null; }
   toastQ = []; $("toast").classList.remove("show");
@@ -763,6 +778,8 @@ function start(world) {
   $("introTitle").textContent = W.title || "Untitled map";
   $("introBlurb").textContent = W.blurb || "";
   $("err").textContent = "";
+  $("aiBtn").hidden = !W.sidekick;
+  if (W.sidekick) $("aiBtn").innerHTML = `Ask ${esc(W.sidekick.name)} <kbd>H</kbd>`;
   look();
   renderPanel();
   $("intro").hidden = false;
@@ -856,6 +873,7 @@ function go(x, y) {
       advanceDays(f.days);
     } else if (f.trap === "doc" && S.met.has(f.correctedBy)) fixDoc(i, true);
     else toast(ICON.find, f.name, f.text, null, true); // read it where you found it. It's in the Notebook too
+    collect(f.collect);
     renderPanel();
   });
   if (++S.walked % WALK_TILES_PER_DAY === 0) advanceDays(1);
@@ -919,7 +937,7 @@ function stormAt(day) {
 function reorg(day) {
   const g = W.reorg, st = stormAt(day);
   if (!st) return;
-  if (day === g.day) later(() => toast(ICON.look, `${g.name} has started`, g.text));
+  if (day === g.day) later(() => toast(ICON.look, `${g.name} has started`, `${g.text} Watch for the cloud crossing the map: ground you've already covered goes dark again behind it.`));
   const [sx, sy, R] = st, Wd = W.width;
   for (let y = Math.max(0, Math.floor(sy - R)); y <= Math.min(W.height - 1, Math.ceil(sy + R)); y++)
     for (let x = Math.max(0, Math.floor(sx - R)); x <= Math.min(Wd - 1, Math.ceil(sx + R)); x++) {
@@ -990,6 +1008,35 @@ function nextToast() {
   el.classList.toggle("read", !!t.read);
   el.classList.add("show");
   setTimeout(() => { el.classList.remove("show"); setTimeout(nextToast, 300); }, t.read ? Math.min(11000, 2600 + t.text.length * 45) : 3400);
+}
+
+const lc1 = s => s[0].toLowerCase() + s.slice(1);
+function collect(c) {
+  if (!c || S.got.has(c)) return;
+  S.got.add(c);
+  S.fx.push({ kind: "float", text: "+1", x: S.x, y: S.y, t0: performance.now() });
+  later(() => toast(ICON.find, `Found: ${c}`, `${W.collectLabel}: ${S.got.size} of ${W.collectAll.length}.`));
+}
+
+// The sidekick points the way to your goal, with total confidence. Every so often it points somewhere else.
+const DIRS = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"];
+const SURELY = ["Certain: {d}, about {n} steps.", "{d}, 100%. I checked.", "Definitely {d}, roughly {n} steps. Trust me.", "{d}. I have never been more sure of anything."];
+function askAI() {
+  if (!W.sidekick || !S.started || S.finale || talk) return;
+  if (toastBusy === "ai" || toastQ.some(q => q.key === "ai")) return; // still answering the last one
+  updateGoal();
+  const t = S.objective.target, who = W.sidekick.name, title = `${who[0].toUpperCase() + who.slice(1)} says`;
+  S.asks++;
+  if (!t) return toast(ICON.look, title, "Certain: there is nothing left to find. Probably.", "ai");
+  let [tx, ty] = t;
+  if (S.asks % W.sidekick.wrongEvery === 0) { // somewhere you know about, or the opposite way
+    const alt = W.regions.filter(r => known(r) && (r.cx !== tx || r.cy !== ty));
+    if (alt.length) { const r = alt[S.asks % alt.length]; tx = r.cx; ty = r.cy; } else { tx = 2 * S.x - tx; ty = 2 * S.y - ty; }
+    S.aiWrong++;
+  }
+  const n = Math.round(Math.hypot(tx - S.x, ty - S.y)), d = DIRS[(Math.round(Math.atan2(ty - S.y, tx - S.x) / (Math.PI / 4)) + 8) % 8];
+  const text = n <= 1 ? "Certain: it's right here." : SURELY[S.asks % SURELY.length].replace("{d}", d).replace("{n}", n);
+  toast(ICON.look, title, text[0].toUpperCase() + text.slice(1), "ai");
 }
 
 // Feedback that belongs on the map waits until the conversation box is gone.
@@ -1146,6 +1193,7 @@ function nextPage() {
     p.mum = mum;
     (l.reveals || []).forEach(reveal);
     (l.grants || []).forEach(giveItem);
+    collect(l.collect);
     checkLinks();
     if (l.days) { S.fx.push({ kind: "float", text: `+${l.days} days`, x: S.x, y: S.y, t0: performance.now() }); advanceDays(l.days); }
     type(mum ? garble(l.text) : l.text);
@@ -1330,11 +1378,16 @@ function finale() {
     if (S !== game) return; // restarted while the fog was lifting
     toastQ = []; $("toast").classList.remove("show");
     const parts = [`You met ${S.met.size} of ${W.regions.length} people, heard ${linesPct()}% of what they know, and uncovered ${areaPct()}% of the map.`];
+    if (W.collectAll.length) parts.push(`You found ${S.got.size} of ${W.collectAll.length} ${lc1(W.collectLabel)}.`);
+    if (W.sidekick && S.asks) parts.push(`You asked ${W.sidekick.name} the way ${S.asks} time${S.asks > 1 ? "s" : ""}. It was confidently wrong ${S.aiWrong} of them.`);
     if (S.hireRight !== null) parts.push(S.hireRight ? "And you could answer the new starter's question." : "The new starter's question stumped you. Fair enough, it took the others years.");
     const [head, why] = ending();
     $("outroHead").textContent = head; $("outroWhy").textContent = why;
     $("outroStats").textContent = parts.join(" ");
+    S.endHead = head;
+    $("copyBtn").textContent = "Copy your result"; document.querySelectorAll(".copyText").forEach(e => e.remove());
     $("outroChart").innerHTML = betChart(S.bets); $("outroArc").textContent = arc(S.bets);
+    $("outroEpi").textContent = W.epilogue; $("outroEpi").hidden = !W.epilogue;
     $("outro").hidden = false; $("againBtn").focus({ preventScroll: true });
     document.querySelector(".board").classList.add("ended"); // the map gives up the space the card takes
   }, 3800);
@@ -1355,6 +1408,8 @@ function ending() {
   if (areaPct() >= 40) return ["You went and looked for yourself.", `You uncovered ${areaPct()}% of the map, more than most people bother to. You know where things are, which is not the same as knowing why.`];
   return ["You can see the shape of it now.", "You know who to ask, and some of what they'd say."];
 }
+const resultText = () => `${W.title || "Fog map"}: ${S.endHead} ${W.collectAll.length ? `Found ${S.got.size} of ${W.collectAll.length} ${lc1(W.collectLabel)}, and heard` : "Heard"} ${linesPct()}% of it by Day ${S.day}.` +
+  (W.sidekick && S.aiWrong ? ` My AI sidekick was confidently wrong ${S.aiWrong} time${S.aiWrong > 1 ? "s" : ""}.` : "");
 
 // Every answer you gave: how sure you said you were, by month, and whether you were right.
 function betChart(B) {
@@ -1887,6 +1942,8 @@ function renderPanel() {
   $("dayNum").textContent = `Day ${S.day} of ${DAYS}`;
   $("month").textContent = `Month ${m}: ${MONTH[m]}`;
   $("dayFill").style.width = (100 * S.day / DAYS) + "%";
+  $("got").hidden = !W.collectAll.length; $("got").textContent = `${W.collectLabel}: ${S.got.size} / ${W.collectAll.length}`;
+  $("aiBtn").disabled = !S.started || S.ended || !!talk;
   $("stats").textContent = `${S.met.size} of ${W.regions.length} people met · ${heardLines()} of ${totalLines()} things heard${S.unclear.size ? ` · ${S.unclear.size} not followed yet` : ""} · ${place()}`;
 
   const held = W.items.filter(it => S.items.has(it.id)).map(it => `<div class="item">${ICON[it.kind]}<div><b>${esc(it.name)}</b>
@@ -1910,6 +1967,7 @@ function renderPanel() {
       : st === "later" && n < x.layers.length ? "Has one more thing to say, once the rest has sunk in." : st === "new" ? "Has more to tell you." : "";
     return `<div class="region${x.id === webSel ? " sel" : ""}" data-id="${esc(x.id)}"><h3><span class="dot" style="background:${esc(x.color)}"></span>${esc(x.character.name)} <span class="where">${esc(x.name)}${staleDay(x) ? ` · as of Day ${staleDay(x)}` : ""}</span></h3>${ps}${note ? `<div class="note">${note}</div>` : ""}</div>`;
   }).join("") || `<div class="note">Who you've met and what they told you.</div>`;
+  if (W.collectAll.length) $("journal").innerHTML = `<div class="kick">${esc(W.collectLabel)} · ${S.got.size} of ${W.collectAll.length}</div><p class="note">${[...S.got].map(esc).join(" · ") || "None yet."}</p>` + $("journal").innerHTML;
   if (S.found.size) $("journal").innerHTML += `<div class="kick">Found along the way</div>` +
     [...S.found].map(i => { const f = W.finds[i], fx = S.fixed[i];
       return `<div class="region"><h3>${esc(f.name)}</h3><p style="margin-left:0">${fx ? `<s>${rich(f.text)}</s> <span class="tag">out of date</span>` : rich(f.text)}${f.trap === "meeting" ? ` <span class="tag">cost you ${f.days} day${f.days > 1 ? "s" : ""}</span>` : ""}</p>${
@@ -2020,6 +2078,12 @@ function frame(t) {
 function begin() { $("intro").hidden = true; S.started = true; renderPanel(); }
 $("startBtn").onclick = begin;
 $("againBtn").onclick = () => start(JSON.parse(raw));
+$("aiBtn").onclick = askAI;
+$("copyBtn").onclick = () => { // the clipboard can be refused (a sandboxed frame, an old browser): then show the text to copy by hand
+  const t = resultText(), b = $("copyBtn");
+  const byHand = () => { if (!document.querySelector(".copyText")) { const ta = document.createElement("textarea"); ta.className = "copyText"; ta.readOnly = true; ta.value = t; b.parentNode.insertBefore(ta, b); ta.select(); } b.textContent = "Copy it from the box"; };
+  try { navigator.clipboard.writeText(t).then(() => { b.textContent = "Copied"; }, byHand); } catch { byHand(); }
+};
 $("work").onclick = () => {
   if (talk || !S.started || S.ended) return;
   advanceDays(WORK_DAYS); S.worked++;
@@ -2040,6 +2104,7 @@ addEventListener("keydown", e => {
   if (!$("intro").hidden) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); begin(); } return; }
   if (!$("book").hidden) { if (e.key === "Escape" || e.key.toLowerCase() === "n") { e.preventDefault(); openBook(false); } return; }
   if (e.key.toLowerCase() === "n" && !e.metaKey && !e.ctrlKey && !e.altKey) return openBook(true);
+  if (e.key.toLowerCase() === "h" && !e.metaKey && !e.ctrlKey && !e.altKey && !talk && !S.aha.length) return askAI();
   if (e.key === "Escape") $("menu").open = false;
   if (talk) {
     if (e.key === " " || e.key === "Enter") { e.preventDefault(); nextPage(); }

@@ -641,6 +641,13 @@ async function testSmall() {
     await send("Page.bringToFront");
     const card = await inPage(() => { const c = document.querySelector("#intro .card").getBoundingClientRect(), b = document.getElementById("startBtn").getBoundingClientRect(); return { top: Math.round(c.top), bottom: Math.round(b.bottom), h: innerHeight }; });
     t.check(card.top >= 0 && card.bottom <= card.h, `the intro card runs from ${card.top} to ${card.bottom} in a ${card.h}px window, so Start is off screen`);
+    // a phone with an app's bar on top: the card scrolls inside the window, and Start is on screen without scrolling
+    await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 520, deviceScaleFactor: 2, mobile: false });
+    await sleep(200);
+    const short = await inPage(() => { const c = document.querySelector("#intro .card").getBoundingClientRect(), b = document.getElementById("startBtn").getBoundingClientRect(); return { top: Math.round(c.top), bottom: Math.round(c.bottom), btop: Math.round(b.top), bbottom: Math.round(b.bottom), h: innerHeight }; });
+    t.check(short.top >= 0 && short.bottom <= short.h && short.btop >= 0 && short.bbottom <= short.h, `on a 520px-tall screen the card runs ${short.top} to ${short.bottom} and Start ${short.btop} to ${short.bbottom}`);
+    await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 800, deviceScaleFactor: 2, mobile: false });
+    await sleep(200);
     await ev("begin()");
     await until("!!cam && vw > 0", 5000, "the first frame");
     const running = async () => { const a = await ev("last"); await sleep(300); return (await ev("last")) !== a; };
@@ -957,8 +964,42 @@ async function testStale() {
   return t.done({ ...n, view: `the desk last seen Day ${seenA}, marked old from Day ${seenA + 30}, news told once on Day ${told}` });
 }
 
+// Collecting, the sidekick and the end card: a counter that counts, a sidekick that's certain and sometimes wrong, and a result to copy.
+const FIX3 = { ...FIX, collect: { label: "Names of the desk" }, sidekick: { name: "your AI", wrongEvery: 3 },
+  regions: FIX.regions.map((r, i) => i ? r : { ...r, layers: r.layers.map((l, j) => j ? l : { ...l, collect: "The Bench" }) }),
+  finds: [{ name: "A label", text: "It says *Workstation*.", collect: "Workstation" }] };
+async function testExtras() {
+  const t = result();
+  await load();
+  if (!MAP) t.check(await ev("document.getElementById('got').hidden && document.getElementById('aiBtn').hidden"), "the sample map shows a counter or a sidekick it doesn't have");
+  await ev(`start(${JSON.stringify(FIX3)})`);
+  await ev("begin(), S.checks[30] = S.checks[60] = true");
+  const got = () => ev("renderPanel(), document.getElementById('got').hidden ? 'hidden' : document.getElementById('got').textContent");
+  t.check(await got() === "Names of the desk: 0 / 2", `the counter reads "${await got()}" at the start`);
+  t.check(await ev("!document.getElementById('aiBtn').hidden && /Ask your AI/.test(document.getElementById('aiBtn').textContent)"), "no Ask your AI button");
+  // the sidekick: three asks, the third points somewhere else
+  const said = await inPage(() => { const out = []; for (let i = 0; i < 3; i++) { toastQ = []; toastBusy = false; askAI(); out.push(toastNow ? toastNow.text : ""); } return { out, asks: S.asks, wrong: S.aiWrong }; });
+  t.check(said.asks === 3 && said.wrong === 1, `asked ${said.asks} times and it was wrong ${said.wrong} times, not 3 and 1`);
+  t.check(said.out.every(x => /east|west|north|south|right here/i.test(x)), `the sidekick didn't give a direction: ${said.out.join(" | ")}`);
+  // a line and a find each hand over one thing to collect, once
+  await inPage(() => { const r = byId.a; for (const i of pathTo(r.cx, r.cy).path) { if (near(r)) break; go(i % W.width, (i / W.width) | 0); }
+    openTalk(r); for (let n = 0; n < 6 && talk; n++) { finishTyping(); const p = talk.pages[talk.i]; if (p.quiz && !p.answered) { answer(p.quiz.answer); continue; } nextPage(); } });
+  t.check(await got() === "Names of the desk: 1 / 2", `after Ann's first line the counter reads "${await got()}"`);
+  await inPage(() => { const f = W.finds[0]; S.walked = 1; go(f.x, f.y); go(f.x, f.y); });
+  t.check(await got() === "Names of the desk: 2 / 2", `after the find the counter reads "${await got()}"`);
+  t.check(/Names of the desk · 2 of 2/.test(await ev("document.getElementById('journal').textContent")), "the Notebook doesn't list what you collected");
+  // the end card counts what you found and how often the sidekick was wrong, and the result to copy leads with your ending
+  await ev("while (talk) closeTalk(); finale()");
+  await until("!document.getElementById('outro').hidden", 8000, "the end card").catch(e => t.fails.push(e.message));
+  const end = await inPage(() => ({ head: document.getElementById("outroHead").textContent, stats: document.getElementById("outroStats").textContent, text: resultText() }));
+  t.check(!!end.head, "the end card has no ending");
+  t.check(/found 2 of 2 names of the desk/i.test(end.stats) && /confidently wrong 1 of them/.test(end.stats), `the end card doesn't count finds and wrong asks: ${end.stats}`);
+  t.check(end.text.startsWith(`Test map: ${end.head} Found 2 of 2 names of the desk`) && /wrong 1 time\./.test(end.text), `the result to copy reads: ${end.text}`);
+  return t.done({ ...(await numbers()), view: `${said.out[2]} · ${end.head}` });
+}
+
 const TESTS = [["sight lines and hills", testSight], ["stale places and news", testStale], ["unclear lines", testUnclear], ["careful player", testCareful], ["sloppy player", testSloppy], ["view and minimap", testView], ["real input", testRealInput], ["certain and wrong", testCertainWrong], ["lookouts and finds", testDark],
-  ["lookout goal", testLookoutGoal], ["small screen", testSmall], ["restart", testRestart], ["notebook", testNotebook], ["traps and the reorg", testTraps], ["two stories and endings", testStories], ...(MAP ? [] : [["old map", testOldMap]])];
+  ["lookout goal", testLookoutGoal], ["small screen", testSmall], ["restart", testRestart], ["notebook", testNotebook], ["traps and the reorg", testTraps], ["two stories and endings", testStories], ["collect, sidekick, copy", testExtras], ...(MAP ? [] : [["old map", testOldMap]])];
 
 // ---------- run ----------
 const out = { file: HTML, map: pos[1] || "sample", ok: true, tests: {} };
